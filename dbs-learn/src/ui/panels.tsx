@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Activity, AudioWaveform, CalendarClock, Compass, Database, Stethoscope, Camera, Gauge, X, Hand, HeartPulse, Minus, Plus, SlidersVertical, Pill, RefreshCw, Sparkles, Timer, UserRound, Waves, Zap } from 'lucide-react'
 import { useLab, useTick } from '../app/lab'
-import { DISORDERS, FS, LANE, SEGMENTS, SEGMENT_ANGLE, SIDES, TARGET_OF, type Disorder, type Movement, type Side } from '../sim/model'
+import { DISORDERS, FS, LANE, RANGE_UV, SEGMENTS, SEGMENT_ANGLE, SIDES, TARGET_OF, type Disorder, type Movement, type Side } from '../sim/model'
 import { rowNamed } from '../dsp/store'
-import { BETA, bandPower, peak, prominent, welch } from '../dsp/spectrum'
+import { BETA, bandPower, peak, prominent, stimAlias, welch } from '../dsp/spectrum'
 import { analyzeBursts } from '../dsp/bursts'
 import { DIRECTIONAL_SECONDS, SEGMENT_FACING, segmentBeta, type DirectionalBeta } from '../dsp/directional'
 import { REAL_PAIRS, badContacts, compareConditions, loadRecording, pairSeries, type Recording } from '../dsp/recording'
@@ -198,15 +198,22 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
   }
   const off = cap('off'),
     on = cap('on')
+  // With stimulation on, a peak sitting on where the pulse train lands after sampling is artifact, not physiology.
+  // The front end passes the fundamental and second harmonic; a saturated channel adds the rest of the series.
+  const stim = l.config.stim
+  const saturated = Array.prototype.some.call(x, (v: number) => Math.abs(v) >= RANGE_UV)
+  const isArtifact = (hz: number) => stim.on && stim.amplitude > 0 && stimAlias(hz, stim.frequency, saturated ? 12 : 2)
+  const pArtifact = p.local && isArtifact(p.hz)
   const markers = []
-  if (ready && p.local) markers.push({ x: p.hz, y: p.value, label: `β peak ${p.hz.toFixed(1)} Hz`, color: color.beta })
+  if (ready && p.local) markers.push(pArtifact ? { x: p.hz, y: p.value, label: `stim artifact ${p.hz.toFixed(1)} Hz`, color: color.stim } : { x: p.hz, y: p.value, label: `β peak ${p.hz.toFixed(1)} Hz`, color: color.beta })
   if (ready && max > 60 && alias.local) markers.push({ x: alias.hz, y: alias.value, label: `${alias.hz.toFixed(1)} Hz`, color: color.stim })
   const disorder = l.config.disorder
   const lowRaw = peak(sp, 3, 12)
   const low = { ...lowRaw, local: prominent(sp, lowRaw, 3, 12) }
   if (ready && disorder !== 'pd' && low.local) markers.push({ x: low.hz, y: low.value, label: `${disorder === 'tremor' ? 'tremor' : 'θ/α'} ${low.hz.toFixed(1)} Hz`, color: color.sense })
   const gammaRaw = peak(sp, 55, 95)
-  if (ready && max > 60 && prominent(sp, gammaRaw, 40, 100, 4)) markers.push({ x: gammaRaw.hz, y: gammaRaw.value, label: `γ ${gammaRaw.hz.toFixed(1)} Hz`, color: color.primary })
+  if (ready && max > 60 && prominent(sp, gammaRaw, 40, 100, 4))
+    markers.push(isArtifact(gammaRaw.hz) ? { x: gammaRaw.hz, y: gammaRaw.value, label: `stim artifact ${gammaRaw.hz.toFixed(1)} Hz`, color: color.stim } : { x: gammaRaw.hz, y: gammaRaw.value, label: `γ ${gammaRaw.hz.toFixed(1)} Hz`, color: color.primary })
   return (
     <div className="tool">
       <ToolHead icon={<AudioWaveform size={15} />} tone="beta" title={`Power spectrum · ${row.name}`}>
@@ -248,8 +255,8 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
               <div className="metric beta">
                 <small>Beta peak</small>
                 <b>
-                  {p.local ? p.hz.toFixed(1) : '—'}
-                  <em>{p.local ? 'Hz' : 'no clear peak'}</em>
+                  {p.local && !pArtifact ? p.hz.toFixed(1) : '—'}
+                  <em>{pArtifact ? 'stim artifact' : p.local ? 'Hz' : 'no clear peak'}</em>
                 </b>
               </div>
               <div className="metric beta">
@@ -269,6 +276,7 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
                 </div>
               )}
             </div>
+            {pArtifact && <p className="note">The channel is saturated by stimulation, so its β band holds a folded harmonic of the pulse train. Sense from the pair that flanks the stimulating contact.</p>}
           </>
         ) : (
           <p className="note">Collecting samples…</p>

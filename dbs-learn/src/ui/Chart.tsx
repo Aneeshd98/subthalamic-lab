@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 export interface Series {
   name: string
@@ -55,8 +55,22 @@ export function Chart({
   unit?: string
 }) {
   const id = useId().replace(/:/g, '')
-  const w = 680,
-    h = height,
+  // Draw at the figure's real width, so tick and label text keeps its CSS size
+  // instead of shrinking with a fixed viewBox on narrow cards.
+  const figure = useRef<HTMLElement>(null)
+  const [fw, setFw] = useState(680)
+  useLayoutEffect(() => {
+    const el = figure.current
+    if (!el) return
+    const measure = () => el.clientWidth > 0 && setFw(Math.round(el.clientWidth))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const w = Math.max(240, fw),
+    // Height still follows width (within limits), so wide cards keep their tall charts.
+    h = Math.round(height * Math.min(1.4, Math.max(0.75, w / 680))),
     L = 50,
     R = 14,
     T = 16,
@@ -108,7 +122,7 @@ export function Chart({
     }
     return out
   }
-  const xStep = niceStep(x1 - x0, 6)
+  const xStep = niceStep(x1 - x0, w < 420 ? 4 : 6)
   const xTicks: number[] = []
   for (let v = Math.ceil(x0 / xStep - 1e-9) * xStep; v <= x1 + 1e-9; v += xStep) xTicks.push(+(Math.round(v / xStep) * xStep).toFixed(6))
   const yTicks: number[] = []
@@ -117,9 +131,28 @@ export function Chart({
     const step = niceStep(hi - lo, 4)
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) yTicks.push(+v.toFixed(6))
   }
+  // Marker labels: placed beside their point on whichever side has room (clamped inside the plot when
+  // neither does), then nudged a line down or up if they would cover an earlier one (e.g. OFF and ON
+  // peaks a few hertz apart). Widths are estimated from the 11 px monospace text.
+  const markerLabels: { x: number; y: number; end: boolean; from: number; to: number }[] = []
+  for (const m of markers) {
+    const width = m.label.length * 6.7 + 4
+    const px = X(m.x)
+    let end = px + 9 + width > L + pw && px - 9 - width >= L
+    let x = end ? px - 9 : px + 9
+    if (!end && x + width > L + pw) {
+      end = true
+      x = Math.max(L + width, Math.min(L + pw, px + 9 + width))
+    }
+    const [from, to] = end ? [x - width, x] : [x, x + width]
+    const y0 = Math.max(T + 10, Y(m.y) - 8)
+    const hits = (y: number) => markerLabels.some((q) => Math.abs(q.y - y) < 13 && from < q.to && q.from < to)
+    const y = [0, 14, -14, 28, -28, 42].map((d) => y0 + d).find((v) => v >= T + 10 && v <= T + ph - 2 && !hits(v)) ?? y0
+    markerLabels.push({ x, y, end, from, to })
+  }
   const fmtY = (v: number) => (log ? '10' + superscript(v) : Math.abs(v) >= 100 ? v.toFixed(0) : +v.toFixed(2) + '')
   return (
-    <figure className="chart">
+    <figure className="chart" ref={figure}>
       <figcaption>
         <span>{yLabel}</span>
         {series.length > 0 && (
@@ -201,7 +234,7 @@ export function Chart({
         {markers.map((m, i) => (
           <g key={i}>
             <circle cx={X(m.x)} cy={Y(m.y)} r={4.5} fill={m.color} stroke="var(--surface)" strokeWidth={2} />
-            <text className="marker-label" x={X(m.x) > L + pw - 110 ? X(m.x) - 9 : X(m.x) + 9} y={Math.max(T + 10, Y(m.y) - 8)} fill={m.color} textAnchor={X(m.x) > L + pw - 110 ? 'end' : 'start'}>
+            <text className="marker-label" x={markerLabels[i].x} y={markerLabels[i].y} fill={m.color} textAnchor={markerLabels[i].end ? 'end' : 'start'}>
               {m.label}
             </text>
           </g>

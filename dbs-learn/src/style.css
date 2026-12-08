@@ -1419,6 +1419,11 @@ details.reading ul {
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 600;
+  /* A halo in the card colour keeps a label readable where it crosses the trace. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .chart .vline {
   stroke: var(--muted);
@@ -2111,7 +2116,8 @@ select:disabled {
   position: absolute;
   top: 3px;
   transform: translateX(4px);
-  max-width: 34%;
+  /* A third of the plot, but never so narrow that a short label such as "Stimulation on" is cut on a phone. */
+  max-width: max(34%, 120px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2251,6 +2257,27 @@ select:disabled {
     display: block;
     overflow-x: auto;
     white-space: nowrap;
+  }
+  /* Headers wrap so the whole table fits a phone without a hidden sideways scroll. */
+  .table th {
+    white-space: normal;
+  }
+  /* Sliders share the row with their label instead of pushing past the card. */
+  .fields label {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .fields input[type='range'] {
+    flex: 1;
+    width: auto;
+    min-width: 80px;
+  }
+  .tool .btn {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    min-height: 34px;
+    text-align: left;
   }
   .tabs {
     padding: 0 6px;

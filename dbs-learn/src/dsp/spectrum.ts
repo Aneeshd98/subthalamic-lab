@@ -77,3 +77,12 @@ export function prominent(s: Spectrum, p: { local: boolean; value: number; hz?: 
   if (!flank.length) return false
   return p.value > ratio * (flank.reduce((a, b) => a + b, 0) / flank.length)
 }
+
+/** Where harmonics 1..harmonics of a stimulation frequency land after sampling at `rate`; true when hz lies within tol of one. */
+export function stimAlias(hz: number, frequency: number, harmonics = 2, tol = 1.5, rate = FS) {
+  for (let k = 1; k <= harmonics; k++) {
+    const x = k * frequency
+    if (Math.abs(Math.abs(x - rate * Math.round(x / rate)) - hz) <= tol) return true
+  }
+  return false
+}

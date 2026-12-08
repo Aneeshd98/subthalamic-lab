@@ -50,6 +50,16 @@ export function SpectrogramStrip() {
   const [open, setOpen] = useState(() => load('spectrogram', true))
   const [hover, setHover] = useState<{ left: number; top: number; text: string } | null>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const area = useRef<HTMLDivElement>(null)
+  const [areaWidth, setAreaWidth] = useState(0)
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setAreaWidth(el.clientWidth))
+    ro.observe(el)
+    setAreaWidth(el.clientWidth)
+    return () => ro.disconnect()
+  }, [open])
   const dark = useDark()
   const colors = useRef<{ dark: boolean; lut: [number, number, number][] } | null>(null)
   if (!colors.current || colors.current.dark !== dark) colors.current = { dark, lut: ramp(dark) }
@@ -117,7 +127,20 @@ export function SpectrogramStrip() {
     }
   }
   const events = l.signals.marks.filter((m) => m.kind === 'action' && m.sample > from && m.sample <= end)
-  let lastLabel = -Infinity
+  // Lay out event labels newest first, after their line when there is room and before it otherwise,
+  // and drop any that fit on neither side or would overlap a newer one. Widths are estimated from the
+  // monospace text and capped at the label's CSS max-width (a third of the plot, at least 120 px).
+  const kept: [number, number][] = []
+  const labelled = [...events].reverse().flatMap((m) => {
+    const at = pct(m.sample)
+    const widthPct = Math.min(Math.max(34, (120 / Math.max(1, areaWidth)) * 100), ((m.label.length * 6.2 + 18) / Math.max(1, areaWidth)) * 100) + 1
+    const before = at + widthPct > 100
+    if (before && at - widthPct < 0) return []
+    const box: [number, number] = before ? [at - widthPct, at] : [at, at + widthPct]
+    if (kept.some(([a, b]) => box[0] < b && box[1] > a)) return []
+    kept.push(box)
+    return [{ m, at, before }]
+  })
   const freqY = (f: number) => 100 * (1 - f / MAX_HZ)
 
   return (
@@ -141,6 +164,7 @@ export function SpectrogramStrip() {
           ))}
         </div>
         <div
+          ref={area}
           className="spectro-area"
           role="img"
           aria-label={`Spectrogram of ${row?.name} over the last ${SPAN_S} seconds, up to ${MAX_HZ} Hz. ${summary}`}
@@ -180,17 +204,12 @@ export function SpectrogramStrip() {
           <span className="spectro-band" style={{ top: freqY(BETA[1]) + '%' }}>
             β
           </span>
-          {events.map((m) => {
-            const at = pct(m.sample)
-            if (at - lastLabel < 18) return null
-            lastLabel = at
-            return (
-              // A recent event sits near the right edge: its label goes to the left of the line so it stays in the plot.
-              <span key={m.sample} className={'spectro-label' + (at > 66 ? ' before' : '')} style={at > 66 ? { right: 100 - at + '%' } : { left: at + '%' }} title={m.label}>
-                {m.label}
-              </span>
-            )
-          })}
+          {labelled.map(({ m, at, before }) => (
+            // A recent event sits near the right edge: its label goes to the left of the line so it stays in the plot.
+            <span key={m.sample} className={'spectro-label' + (before ? ' before' : '')} style={before ? { right: 100 - at + '%' } : { left: at + '%' }} title={m.label}>
+              {m.label}
+            </span>
+          ))}
           {hover && (
             <span className="spectro-tip" style={{ left: hover.left, top: hover.top }}>
               {hover.text}

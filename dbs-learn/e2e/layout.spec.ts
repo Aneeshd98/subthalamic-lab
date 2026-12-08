@@ -95,3 +95,54 @@ test('spectrogram event labels stay inside the plot on a phone', async ({ page }
   expect(l!.x + l!.width).toBeLessThanOrEqual(area!.x + area!.width + 1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 })
+
+test('spectrogram event labels do not overlap each other on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./#/lab')
+  const sw = page.getByRole('switch', { name: 'Stimulation on' })
+  // Several events a second or two apart: their labels would pile up near the right edge.
+  for (let i = 0; i < 4; i++) {
+    await sw.click()
+    await page.waitForTimeout(1200)
+  }
+  await expect(page.locator('.spectro-label').first()).toBeVisible()
+  const overlaps = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>('.spectro-label')].map((el) => el.getBoundingClientRect())
+    return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1).map(() => i))
+  })
+  expect(overlaps).toEqual([])
+})
+
+test('chart text stays readable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./#/lesson/read-spectrum')
+  await page.getByRole('tab', { name: 'Experiment' }).click()
+  await expect(page.locator('.chart svg text').first()).toBeVisible()
+  const smallest = await page.evaluate(() =>
+    Math.min(...[...document.querySelectorAll<SVGTextElement>('.chart svg text')].map((t) => t.getBoundingClientRect().height).filter((h) => h > 0)),
+  )
+  expect(smallest).toBeGreaterThanOrEqual(9)
+})
+
+test('3D labels stay clear of the legend and the view controls', async ({ page }) => {
+  await page.goto('./#/lesson/lead-anatomy')
+  await expect(page.locator('.label3d').first()).toBeVisible({ timeout: 20_000 })
+  const model = page.locator('.brain-card')
+  for (const side of ['Left', 'Right'])
+    for (const view of ['Overview', 'Coronal', 'Sagittal', 'Target']) {
+      await model.getByRole('button', { name: view, exact: true }).click()
+      if (view === 'Target') await model.getByRole('button', { name: side, exact: true }).click()
+      await page.waitForTimeout(1500)
+      const under = await page.evaluate(() => {
+        const covers = [...document.querySelectorAll<HTMLElement>('.legend3d, .vp-tools > *, .vp-top > *')].map((el) => el.getBoundingClientRect())
+        return [...document.querySelectorAll<HTMLElement>('.label3d')]
+          .filter((el) => getComputedStyle(el).opacity !== '0')
+          .filter((el) => {
+            const r = el.getBoundingClientRect()
+            return covers.some((c) => r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom)
+          })
+          .map((el) => el.dataset.label)
+      })
+      expect(under, `${side} ${view}`).toEqual([])
+    }
+})

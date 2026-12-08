@@ -421,6 +421,11 @@ export class BrainScene {
       position.setXYZ(i, p[0], p[1], p[2])
     })
     position.needsUpdate = true
+    // In Target view the lead is the subject: draw the slice first and keep it out of the depth
+    // buffer, so the contacts behind it stay visible. Other views keep the slice as a solid cut.
+    const target = state.view === 'target'
+    mesh.renderOrder = target ? -1 : 1
+    ;(mesh.material as THREE.ShaderMaterial).depthWrite = !target
     mesh.visible = true
   }
 
@@ -845,6 +850,12 @@ export class BrainScene {
     const camDir = new THREE.Vector3()
     this.camera.getWorldDirection(camDir)
     const placed: { x: number; y: number; w: number; h: number }[] = []
+    // The legend and the control bars sit over the canvas: a label under one of them is left out.
+    const origin = this.host.getBoundingClientRect()
+    const overlays = [...(this.labelRoot?.parentElement?.querySelectorAll<HTMLElement>('.legend3d, .vp-tools > *, .vp-top > *') ?? [])].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }
+    })
     for (const l of this.labels) {
       l.el ??= this.labelRoot?.querySelector<HTMLElement>(`[data-label="${l.id}"]`) ?? undefined
       if (!l.el) continue
@@ -867,10 +878,12 @@ export class BrainScene {
           y = q.y + (q.h + height) / 2 + 3
         }
       }
-      const hidden = behind || crowded || x < 4 || y < 40 || x > w - 40 || y > h - 48
+      const top = y - 9
+      const covered = overlays.some((o) => x < o.x + o.w && x + width > o.x && top < o.y + o.h && top + height > o.y)
+      const hidden = behind || crowded || covered || x < 4 || y < 40 || x > w - 40 || y > h - 48
       if (!hidden && l.kind !== 'contact') placed.push({ x, y, w: width, h: height })
       l.el.style.opacity = hidden ? '0' : '1'
-      l.el.style.transform = `translate(${x.toFixed(1)}px, ${(y - 9).toFixed(1)}px)`
+      l.el.style.transform = `translate(${x.toFixed(1)}px, ${top.toFixed(1)}px)`
     }
   }
 

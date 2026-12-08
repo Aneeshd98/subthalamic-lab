@@ -53,18 +53,21 @@ export function Traces() {
         if (s.at(k, LANE.stimL) > 0.05 || s.at(k, LANE.stimR) > 0.05) ctx.fillRect(px(k), 4, Math.max(1, plotW / count * 4 + 0.5), 4)
       }
       ctx.font = '10.5px "JetBrains Mono", monospace'
-      // Time grid: major each second, minor each 200 ms when zoomed in.
+      // Time grid: major each second, minor each 200 ms when zoomed in. Clock labels thin out to
+      // every 2, 5 or 10 s when a second is too narrow for one (long windows on a phone).
+      const perSecond = plotW / l.seconds
+      const every = [1, 2, 5, 10].find((n) => n * perSecond >= 52) ?? 10
       for (let t = Math.ceil(start / (FS / 5)); (t * FS) / 5 < end; t++) {
         const x = px((t * FS) / 5),
           major = t % 5 === 0
-        if (!major && l.seconds > 4) continue
+        if (!major && (l.seconds > 4 || perSecond < 50)) continue
         ctx.strokeStyle = c('--grid')
         ctx.lineWidth = major ? 1 : 0.6
         ctx.beginPath()
         ctx.moveTo(x, TOP)
         ctx.lineTo(x, h - BOTTOM)
         ctx.stroke()
-        if (major && x > GUTTER + 24 && x < w - 24) {
+        if (major && (t / 5) % every === 0 && x > GUTTER + 24 && x < w - 24) {
           ctx.fillStyle = c('--muted')
           ctx.textAlign = 'center'
           ctx.fillText(clock((t * FS) / 5).slice(0, 5), x, h - 9)
@@ -123,7 +126,17 @@ export function Traces() {
         ctx.beginPath()
         const first = Math.max(start, s.start),
           step = count / plotW
-        let clipped = false
+        let clipped = false,
+          pinned = 0,
+          drawn = 0
+        // A trace bigger than its lane at this scale runs flat along the lane edge instead of
+        // disappearing, so it reads as "off scale" rather than as a gap in the recording.
+        const yOf = (v: number) => {
+          const raw = y - v * gain
+          drawn++
+          if (raw < top + 1 || raw > top + lane - 1) pinned++
+          return Math.max(top + 1, Math.min(top + lane - 1, raw))
+        }
         if (step > 1.5) {
           for (let x = Math.max(0, Math.floor((first - start) / step)); x < plotW; x++) {
             const a = Math.max(first, Math.floor(start + x * step)),
@@ -131,30 +144,40 @@ export function Traces() {
             if (b <= a) continue
             let mn = Infinity,
               mx = -Infinity
-            for (let k = a; k < b; k++) {
+            // Starting from the previous column's last sample joins neighbouring columns, so the
+            // envelope reads as one continuous trace instead of a row of separate dashes.
+            for (let k = Math.max(first, a - 1); k < b; k++) {
               const v = s.value(k, row)
               if (v < mn) mn = v
               if (v > mx) mx = v
             }
             if (mx >= RANGE_UV || mn <= -RANGE_UV) clipped = true
-            ctx.moveTo(GUTTER + x, y - mx * gain)
-            ctx.lineTo(GUTTER + x, y - mn * gain)
+            // One stroke through every column: a flat stretch still draws as a line, not as dots.
+            ctx.lineTo(GUTTER + x, yOf(mx))
+            ctx.lineTo(GUTTER + x, yOf(mn))
           }
         } else {
           for (let k = first; k < end; k++) {
             const v = s.value(k, row)
             if (Math.abs(v) >= RANGE_UV) clipped = true
-            if (k === first) ctx.moveTo(px(k), y - v * gain)
-            else ctx.lineTo(px(k), y - v * gain)
+            if (k === first) ctx.moveTo(px(k), yOf(v))
+            else ctx.lineTo(px(k), yOf(v))
           }
         }
         ctx.stroke()
         ctx.restore()
-        if (clipped) {
+        // An occasional peak grazing the edge is not worth a tag; a visible share of the trace is.
+        const offScale = pinned > Math.max(4, drawn * 0.02)
+        if (clipped || offScale) {
           ctx.font = '600 9.5px "JetBrains Mono", monospace'
-          const label = 'CLIPPED'
+          // CLIPPED: the amplifier saturated. OFF SCALE: the signal is fine, the display gain is too high.
+          const label = clipped ? 'CLIPPED' : 'OFF SCALE'
           const tw = ctx.measureText(label).width + 10
-          ctx.fillStyle = c('--warn')
+          // A solid backing first: a saturated lane can be a solid block of trace behind the label.
+          ctx.fillStyle = c('--surface')
+          ctx.fillRect(w - RIGHT - tw - 2, top + 4, tw, 15)
+          const tone = clipped ? c('--warn') : c('--muted')
+          ctx.fillStyle = tone
           ctx.globalAlpha = 0.14
           ctx.fillRect(w - RIGHT - tw - 2, top + 4, tw, 15)
           ctx.globalAlpha = 1
