@@ -67,8 +67,9 @@ test('3D labels other than contact numbers do not overlap', async ({ page }) => 
   await expect(page.locator('.label3d').first()).toBeVisible({ timeout: 20_000 })
   for (const view of ['Overview', 'Coronal', 'Sagittal', 'Target']) {
     await page.getByRole('button', { name: view, exact: true }).click()
-    await page.waitForTimeout(1500)
-    const overlaps = await page.evaluate(() => {
+    // Labels slide with the camera and fade over 0.2 s, so two can touch mid-move: check the settled view.
+    // A slow runner stretches the move, so poll until it settles rather than after a fixed wait.
+    const overlaps = () => page.evaluate(() => {
       const boxes = [...document.querySelectorAll<HTMLElement>('.label3d:not(.contact)')]
         .filter((el) => getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).opacity !== '0')
         .map((el) => ({ id: el.dataset.label, r: el.getBoundingClientRect() }))
@@ -80,7 +81,8 @@ test('3D labels other than contact numbers do not overlap', async ({ page }) => 
       )
       return hits
     })
-    expect(overlaps, view).toEqual([])
+    await page.waitForTimeout(1500)
+    await expect.poll(overlaps, { message: view, timeout: 8_000 }).toEqual([])
   }
 })
 
