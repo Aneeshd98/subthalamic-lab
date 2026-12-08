@@ -4,6 +4,7 @@ import { load, store, useLab } from '../app/lab'
 import { lessons, moduleOf, modules, practicalLesson, type Lesson as LessonType, type Tool } from '../course/content'
 import { exercises, grade } from '../course/practicals'
 import { DISORDERS, RHYTHM } from '../sim/model'
+import { UltrasoundPanel } from './UltrasoundPanel'
 import { AdaptivePanel, BurstPanel, ChronicPanel, DirectionalPanel, RecordingPanel, ReviewPanel, TremorPanel, MovementPanel, SensingPanel, SpectrumPanel, StimPanel } from './panels'
 
 type Pane = 'Guide' | 'Experiment' | 'Checkpoint'
@@ -34,6 +35,8 @@ export function ToolView({ tool, highRange = false }: { tool: Tool; highRange?: 
       return <DirectionalPanel />
     case 'recording':
       return <RecordingPanel />
+    case 'ultrasound':
+      return <UltrasoundPanel />
   }
 }
 

@@ -34,6 +34,7 @@ For each item, tick _Accurate_ or _Needs change_ and say what to change. The que
 | A day of chronic sensing | Beta logged every 10 minutes; each dose acts from about 30 minutes, peaks near an hour and wanes over about 3 hours; sleep (23:00–07:00) lowers beta to 55%; peak-dose gamma when the medication effect exceeds 0.78. | Smooth pharmacokinetic curve with no meals, stress or circadian detail. | ☐ OK ☐ Change |
 | Directional beta | A segment sees the beta source scaled by 1 + 0.75·cos(angle to the source); segments are compared with their level’s average. | A single point-like source direction. | ☐ OK ☐ Change |
 | Other targets | Dystonia (GPi): low-frequency peak, unaffected by levodopa, reduced by stimulation. Essential tremor (VIM): tremor-frequency activity with posture, mostly opposite the active hand, reduced with tremor by stimulation. | Highly simplified; the course states this. | ☐ OK ☐ Change |
+| Focused ultrasound | One axial plane through the left VIM. Vc begins 2.6 mm behind and the internal capsule 3.4 mm lateral of the planned target; each patient has a hidden best spot within about 1 mm and a heat-landing offset of up to 0.9 mm per axis. Test sonications (≈48 °C) affect a 1.6 mm zone reversibly; a lesion (≈57 °C) is 2.2 mm in radius with 1.0 mm of swelling the day after and 0.2 mm at three months. Side effects grow with how far the zone reaches past Vc or the capsule; unsteadiness with swelling. | Two-dimensional, single-sonication schematic; real lesions are built from several sonications and planned in three dimensions. | ☐ OK ☐ Change |
 | Analysis | Welch spectra (Hann, 50% overlap); beta band 13–35 Hz; a peak counts when it is a local maximum at least 2.5 times the mean of bins 3–6 Hz either side; bursts above the 75th percentile of the beta envelope for at least 100 ms. | Conventional choices; thresholds vary between studies. | ☐ OK ☐ Change |
 
 ## 2. Lessons
@@ -569,7 +570,7 @@ On passing: You tuned a closed-loop controller to suppress beta while delivering
 
 ### Module 7: Beyond Parkinson’s
 
-_Other disorders, other targets, other biomarkers: pallidal theta in dystonia and thalamic tremor activity._
+_Other disorders, other targets, other biomarkers: pallidal theta in dystonia, thalamic tremor activity, and focused ultrasound as a lesion instead of a lead._
 
 #### 7.1 Dystonia and the pallidum (patient: dystonia, GPi)
 
@@ -625,6 +626,36 @@ Further reading: [Essential tremor: local field potentials in the thalamus](http
 - Read the 3–12 Hz peak of L 0–2 in the spectrum or the tremor panel.
 
 On passing: You measured thalamic tremor activity contralateral to the tremoring hand.
+
+- [ ] Accurate  - [ ] Needs change: …
+
+#### 7.3 Focused ultrasound: a lesion instead of a lead (patient: essential tremor, VIM)
+
+> The same VIM target, treated without an implant: heat a small spot from outside the skull until it is permanently lesioned.
+
+**What it teaches**
+
+- MR-guided focused ultrasound (MRgFUS) aims many ultrasound beams through the intact skull so that they meet at one point in the VIM, heating it until a small permanent lesion forms (a thalamotomy). There is no incision and no implant. It was approved in the US for essential tremor in 2016 after a randomized sham-controlled trial, and it treats one side at a time; treating the second side is a separate, later decision where it is approved.
+- MR thermometry shows where the heat lands, which can be slightly off the aim. Low-energy sonications check the alignment; stronger but still sub-lethal test sonications cause reversible effects, so the team can examine the awake patient for tremor relief and side effects before committing to a permanent lesion.
+- The trade-offs mirror DBS. There is no hardware, battery or infection risk from an implant, but a lesion cannot be adjusted or switched off. Swelling around it makes side effects common early, and many fade; in the pivotal trial, gait disturbance and numbness or tingling were common and persisted at 12 months in some patients. There is also no electrode, so nothing can be recorded or sensed afterwards.
+
+**Prediction:** Compared with the day after the lesion, how will the side effects look at three months?
+
+- **Smaller** (expected)
+- Larger
+- The same
+
+Shown afterwards: Much of the early effect comes from swelling around the lesion, which settles over weeks. The lesion itself, and its tremor benefit, remain.
+
+**Checkpoint:** Why do teams deliver sub-ablative test sonications before the lesioning one?
+
+- **To check, reversibly, that the spot relieves tremor without side effects before making a permanent lesion** (correct)
+- To warm the skull so that later sonications need less energy — _shown if chosen:_ Skull heating is a limit on the procedure, not a goal. Tests are for checking the clinical effect at the spot.
+- To record thalamic activity at the target, as a DBS lead would — _shown if chosen:_ Focused ultrasound has no electrode, so nothing is recorded. Feedback comes from examining the awake patient and from MR thermometry.
+
+Feedback when correct: A lesion cannot be undone, so the team first checks the spot with reversible heating: tremor relief without tingling, weakness or speech problems.
+
+Further reading: [A Randomized Trial of Focused Ultrasound Thalamotomy for Essential Tremor](https://pubmed.ncbi.nlm.nih.gov/?term=A%20Randomized%20Trial%20of%20Focused%20Ultrasound%20Thalamotomy%20for%20Essential%20Tremor); [Essential tremor: local field potentials in the thalamus](https://pubmed.ncbi.nlm.nih.gov/?term=Essential%20tremor%3A%20local%20field%20potentials%20in%20the%20thalamus)
 
 - [ ] Accurate  - [ ] Needs change: …
 

@@ -121,7 +121,7 @@ export function PatientBar() {
   )
 }
 
-function ToolHead({ icon, tone, title, children }: { icon: ReactNode; tone?: string; title: string; children?: ReactNode }) {
+export function ToolHead({ icon, tone, title, children }: { icon: ReactNode; tone?: string; title: string; children?: ReactNode }) {
   return (
     <div className="tool-head">
       <h4>

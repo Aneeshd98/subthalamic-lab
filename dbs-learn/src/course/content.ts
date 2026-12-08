@@ -1,4 +1,4 @@
-export type Tool = 'lead' | 'sensing' | 'spectrum' | 'bursts' | 'movement' | 'stim' | 'adaptive' | 'review' | 'chronic' | 'tremor' | 'directional' | 'recording'
+export type Tool = 'lead' | 'sensing' | 'spectrum' | 'bursts' | 'movement' | 'stim' | 'adaptive' | 'review' | 'chronic' | 'tremor' | 'directional' | 'recording' | 'ultrasound'
 export type ModuleId = 'sensing' | 'beta' | 'bursts' | 'stim' | 'programming' | 'adaptive' | 'beyond'
 
 export interface Reading {
@@ -61,6 +61,7 @@ const read = {
   tremor: pubmed('Essential tremor: local field potentials in the thalamus'),
   rassoulou: pubmed("Exploring the electrophysiology of Parkinson's disease with magnetoencephalography and deep brain recordings"),
   tinkhauser: pubmed('Directional local field potentials: A tool to optimize deep brain stimulation'),
+  fus: pubmed('A Randomized Trial of Focused Ultrasound Thalamotomy for Essential Tremor'),
   adaptPd: pubmed('Long-Term Personalized Adaptive Deep Brain Stimulation in Parkinson Disease: A Nonrandomized Clinical Trial'),
 }
 
@@ -726,7 +727,7 @@ export const modules: CourseModule[] = [
   {
     id: 'beyond',
     title: 'Beyond Parkinson’s',
-    summary: 'Other disorders, other targets, other biomarkers: pallidal theta in dystonia and thalamic tremor activity.',
+    summary: 'Other disorders, other targets, other biomarkers: pallidal theta in dystonia, thalamic tremor activity, and focused ultrasound as a lesion instead of a lead.',
     lessons: [
       {
         id: 'dystonia-gpi',
@@ -774,6 +775,7 @@ export const modules: CourseModule[] = [
           'Compare the left and right VIM, then turn stimulation on and watch the tremor amplitude.',
         ],
         tools: ['tremor', 'spectrum', 'stim'],
+        practical: true,
         predict: {
           question: 'When stimulation turns on in the left VIM, what will happen to the right-hand tremor?',
           options: [
@@ -795,6 +797,44 @@ export const modules: CourseModule[] = [
         feedback: 'Each thalamus mainly controls the opposite side of the body, so the left VIM carries the strongest right-hand tremor activity.',
         hint: 'Which hemisphere controls the right hand?',
         sources: [read.tremor, read.neumann],
+      },
+      {
+        id: 'focused-ultrasound',
+        title: 'Focused ultrasound: a lesion instead of a lead',
+        intro: 'The same VIM target, treated without an implant: heat a small spot from outside the skull until it is permanently lesioned.',
+        disorder: 'tremor',
+        explain: [
+          'MR-guided focused ultrasound (MRgFUS) aims many ultrasound beams through the intact skull so that they meet at one point in the VIM, heating it until a small permanent lesion forms (a thalamotomy). There is no incision and no implant. It was approved in the US for essential tremor in 2016 after a randomized sham-controlled trial, and it treats one side at a time; treating the second side is a separate, later decision where it is approved.',
+          'MR thermometry shows where the heat lands, which can be slightly off the aim. Low-energy sonications check the alignment; stronger but still sub-lethal test sonications cause reversible effects, so the team can examine the awake patient for tremor relief and side effects before committing to a permanent lesion.',
+          'The trade-offs mirror DBS. There is no hardware, battery or infection risk from an implant, but a lesion cannot be adjusted or switched off. Swelling around it makes side effects common early, and many fade; in the pivotal trial, gait disturbance and numbness or tingling were common and persisted at 12 months in some patients. There is also no electrode, so nothing can be recorded or sensed afterwards.',
+        ],
+        steps: [
+          'The patient has right-hand tremor, so you are treating the left VIM. Start with an alignment sonication and compare where the heat lands with your aim.',
+          'Correct the aim for that offset, then run test sonications. Tingling points to the sensory nucleus (Vc) behind the VIM; weakness or slurred speech points to the internal capsule beside it.',
+          'When a test gives good tremor relief without side effects, make the lesion. Compare the day after with three months.',
+        ],
+        tools: ['ultrasound'],
+        predict: {
+          question: 'Compared with the day after the lesion, how will the side effects look at three months?',
+          options: ['Smaller', 'Larger', 'The same'],
+          answer: 0,
+          reveal: 'Much of the early effect comes from swelling around the lesion, which settles over weeks. The lesion itself, and its tremor benefit, remain.',
+        },
+        task: 'Why do teams deliver sub-ablative test sonications before the lesioning one?',
+        options: [
+          'To check, reversibly, that the spot relieves tremor without side effects before making a permanent lesion',
+          'To warm the skull so that later sonications need less energy',
+          'To record thalamic activity at the target, as a DBS lead would',
+        ],
+        correct: 0,
+        why: [
+          '',
+          'Skull heating is a limit on the procedure, not a goal. Tests are for checking the clinical effect at the spot.',
+          'Focused ultrasound has no electrode, so nothing is recorded. Feedback comes from examining the awake patient and from MR thermometry.',
+        ],
+        feedback: 'A lesion cannot be undone, so the team first checks the spot with reversible heating: tremor relief without tingling, weakness or speech problems.',
+        hint: 'Which step of the procedure can still be taken back?',
+        sources: [read.fus, read.tremor],
       },
     ],
   },
