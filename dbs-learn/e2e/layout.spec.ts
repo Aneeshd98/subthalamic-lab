@@ -134,8 +134,8 @@ test('3D labels stay clear of the legend and the view controls', async ({ page }
     for (const view of ['Overview', 'Coronal', 'Sagittal', 'Target']) {
       await model.getByRole('button', { name: view, exact: true }).click()
       if (view === 'Target') await model.getByRole('button', { name: side, exact: true }).click()
-      await page.waitForTimeout(1500)
-      const under = await page.evaluate(() => {
+      // As above: poll until the camera has settled, so a slow runner's longer move is not mistaken for overlap.
+      const under = () => page.evaluate(() => {
         const covers = [...document.querySelectorAll<HTMLElement>('.legend3d, .vp-tools > *, .vp-top > *')].map((el) => el.getBoundingClientRect())
         return [...document.querySelectorAll<HTMLElement>('.label3d')]
           .filter((el) => getComputedStyle(el).opacity !== '0')
@@ -145,6 +145,7 @@ test('3D labels stay clear of the legend and the view controls', async ({ page }
           })
           .map((el) => el.dataset.label)
       })
-      expect(under, `${side} ${view}`).toEqual([])
+      await page.waitForTimeout(1500)
+      await expect.poll(under, { message: `${side} ${view}`, timeout: 8_000 }).toEqual([])
     }
 })
