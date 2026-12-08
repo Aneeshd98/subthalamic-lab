@@ -3,7 +3,7 @@ import { Brain, Crosshair, Eye, EyeOff, Layers, Maximize2, Minimize2, RotateCcw,
 import { useLab, useTick } from '../app/lab'
 import { FS, LANE, RHYTHM, TARGET_OF, laneContact, type Side } from '../sim/model'
 import { rowNamed } from '../dsp/store'
-import { BrainScene, type CortexMode, type Label, type SliceMode, type ViewPreset } from '../three/BrainScene'
+import { BrainScene, type CortexMode, type Label, type LiveSignals, type SliceMode, type ViewPreset } from '../three/BrainScene'
 import { LeadSchematic } from './LeadSchematic'
 
 const VIEWS: { id: ViewPreset; label: string }[] = [
@@ -66,10 +66,25 @@ export function BrainPanel() {
         for (let i = Math.max(lab.signals.start, end - Math.round(0.12 * FS)); i < end; i++, n++) sum += lab.signals.at(i, lane)
         return n ? sum / n : 0
       }
-      return {
+      const out: LiveSignals = {
         beta: { L: mean(LANE.betaL), R: mean(LANE.betaR) },
         stim: { L: lab.signals.at(end - 1, LANE.stimL), R: lab.signals.at(end - 1, LANE.stimR) },
       }
+      if (lab.config.disorder === 'epilepsy' && end > lab.signals.start) {
+        out.seizure = { L: lab.signals.at(end - 1, LANE.seizureL), R: lab.signals.at(end - 1, LANE.seizureR) }
+        // Where the seizure under way began: the side whose current run of seizure samples started first.
+        const began = (lane: number) => {
+          let i = end - 1
+          const stop = Math.max(lab.signals.start, end - 30 * FS)
+          if (!(lab.signals.at(i, lane) > 0)) return Infinity
+          while (i > stop && lab.signals.at(i - 1, lane) > 0) i--
+          return i
+        }
+        const l = began(LANE.seizureL),
+          r = began(LANE.seizureR)
+        out.onset = l === Infinity && r === Infinity ? null : l <= r ? 'L' : 'R'
+      }
+      return out
     }
     s.load(import.meta.env.BASE_URL + 'anatomy/').catch(() => {
       setFailed(true)
@@ -172,6 +187,11 @@ export function BrainPanel() {
                 <span>
                   <i className="sw stn" /> {({ stn: 'STN', gpi: 'GPi', vim: 'VIM', ant: 'ANT' } as const)[TARGET_OF[l.config.disorder]]} · glows with {RHYTHM[l.config.disorder].name}
                 </span>
+                {l.config.disorder === 'epilepsy' && (
+                  <span>
+                    <i className="sw spread" /> seizure spread · schematic
+                  </span>
+                )}
                 <span>
                   <i className="sw sense" /> sensing pair
                 </span>

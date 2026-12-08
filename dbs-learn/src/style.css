@@ -2452,3 +2452,7 @@ select:disabled {
 .note.warn {
   color: var(--warn);
 }
+.sw.spread {
+  background: linear-gradient(135deg, #9fb0cc, #ff6f9f);
+  border-radius: 50%;
+}

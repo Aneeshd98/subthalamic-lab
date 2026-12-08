@@ -41,6 +41,20 @@ function frame(long: Vec3, up: Vec3 = [0, 0, 1]): [Vec3, Vec3, Vec3] {
 // The STN is a biconvex lens whose long axis runs from anteromedial-ventral to posterolateral-dorsal.
 const STN_AXES = frame([0.5, -0.82, 0.28])
 
+const HIPPOCAMPUS: { at: Vec3; r: number }[] = [
+  { at: [24, -12, -20], r: 4.2 },
+  { at: [27, -23, -14], r: 3.6 },
+  { at: [25, -32, -6], r: 2.8 },
+  { at: [20, -37, 2], r: 1.8 },
+]
+const FORNIX: { at: Vec3; r: number }[] = [
+  { at: [20, -37, 2], r: 1 },
+  { at: [16, -36, 12], r: 1 },
+  { at: [8, -28, 19], r: 1.1 },
+  { at: [4, -15, 18], r: 1 },
+  { at: [5, -7, 12.5], r: 0.9 },
+]
+
 export const NUCLEI: Nucleus[] = [
   { id: 'thalamus', name: 'Thalamus', short: 'Thal', color: '#c9b8e8', centre: [11, -18, 7], radii: [15, 8, 9], axes: frame([-0.22, 1, 0.05]) },
   { id: 'putamen', name: 'Putamen', short: 'Put', color: '#7fb8e6', centre: [25, 1, 1], radii: [15, 6, 10], axes: frame([0.1, 1, 0]) },
@@ -67,7 +81,38 @@ export const NUCLEI: Nucleus[] = [
       { at: [29, -30, -2], r: 1.3 },
     ],
   },
+  // Epilepsy only: a hippocampal seizure focus and the circuit that carries seizures to the ANT
+  // (hippocampus → fornix → ANT; the mammillary relay is left out) and across the midline.
+  {
+    id: 'hippocampus',
+    name: 'Hippocampus',
+    short: 'Hipp',
+    color: '#9fb0cc',
+    centre: [27, -24, -13],
+    radii: [1, 1, 1],
+    path: HIPPOCAMPUS,
+  },
+  { id: 'fornix', name: 'Fornix', short: 'Fx', color: '#d9c4ef', centre: [8, -28, 19], radii: [1, 1, 1], path: FORNIX },
+  {
+    id: 'commissure',
+    name: 'Hippocampal commissure',
+    short: 'HC',
+    color: '#d9c4ef',
+    centre: [4, -29, 19.5],
+    radii: [1, 1, 1],
+    path: [
+      { at: [8, -28, 19], r: 0.75 },
+      { at: [0, -30, 20], r: 0.75 },
+    ],
+  },
 ]
+
+/** Structures drawn only for the epilepsy patient. */
+export const SEIZURE_CIRCUIT = ['hippocampus', 'fornix', 'commissure']
+/** Path a seizure is drawn travelling along on one side: through the hippocampus, up the fornix, into the ANT. */
+export const SPREAD_PATH: Vec3[] = [...HIPPOCAMPUS, ...FORNIX.slice(1)].map((p) => p.at)
+/** From the left fornix across the midline to the right. */
+export const CROSS_PATH: Vec3[] = [[-8, -28, 19], [0, -30, 20], [8, -28, 19]]
 
 export const mirror = (v: Vec3, side: Side): Vec3 => (side === 'L' ? [-v[0], v[1], v[2]] : v)
 export const nucleus = (id: string) => NUCLEI.find((n) => n.id === id)!

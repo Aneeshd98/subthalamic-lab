@@ -888,10 +888,11 @@ export const modules: CourseModule[] = [
           'In intracranial recordings, many focal seizures begin with low-voltage fast activity: a small, fast rhythm (beta to gamma) while the background flattens. It evolves into rhythmic activity that grows in amplitude and slows in frequency, often into spike-and-wave complexes, and then stops abruptly, often followed by a few seconds of suppressed, flat activity.',
           'Between seizures, brief interictal spikes appear. They show that the tissue is irritable but are not seizures. Artifacts such as chewing can also produce bursts of large activity. A detector has to tell all of these apart.',
           'Here a seizure lasts 14–24 seconds and they come every minute or so, so you can see several in a lesson; in real life seizures are usually days or weeks apart. Seizure patterns also differ between people and recording sites.',
+          'Seizures spread along connections. The ANT lies on the Papez circuit: the hippocampus projects through the fornix and the mammillary bodies to the ANT, which projects on to the cingulate cortex. A seizure that starts in the hippocampus can therefore be recorded in the ANT, and it can cross to the other hemisphere. The 3D brain draws this schematically, with a hippocampal focus.',
         ],
         steps: [
-          'Set Scale to ±20 µV and Window to 10 s, and watch the spectrogram under the traces.',
-          'When a seizure comes, compare the left and right leads: which starts first?',
+          'For this patient the recording switches to ±50 µV and a 10 s window. Watch the traces and the spectrogram under them.',
+          'When a seizure comes, compare the left and right leads: which starts first? In the 3D brain, watch it travel from the hippocampus up the fornix to the ANT, then across to the other side.',
           'In the Seizure overview, watch the dominant frequency during a seizure, then show the true seizures to check your reading.',
         ],
         tools: ['seizures', 'spectrum'],

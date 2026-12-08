@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { SEGMENT_ANGLE, SIDES, type Side } from '../sim/model'
-import { NUCLEI, add as add3, leadGeometry, mirror, nucleus, type LeadGeometry, type Nucleus, type Target, type Vec3 } from './anatomy'
+import { CROSS_PATH, NUCLEI, SEIZURE_CIRCUIT, SPREAD_PATH, add as add3, leadGeometry, mirror, nucleus, type LeadGeometry, type Nucleus, type Target, type Vec3 } from './anatomy'
 import { PATHWAYS, radius, reached } from '../sim/field'
 
 export type CortexMode = 'glass' | 'solid' | 'hidden'
@@ -33,6 +33,9 @@ export interface SceneState {
 export interface LiveSignals {
   beta: Record<Side, number>
   stim: Record<Side, number>
+  /** Epilepsy: true seizure intensity per side, and the side where the current seizure began. */
+  seizure?: Record<Side, number>
+  onset?: Side | null
 }
 export interface Label {
   id: string
@@ -44,6 +47,7 @@ export interface Label {
 }
 
 const BETA = new THREE.Color('#ff4d8d')
+const SEIZURE_DOT = new THREE.Color('#ff6f9f')
 const SENSE = new THREE.Color('#2ee6d6')
 const STIM = new THREE.Color('#ffb020')
 
@@ -228,6 +232,8 @@ export class BrainScene {
   private nuclei = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>()
   private pathways = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>()
   private leads: Partial<Record<Side, LeadParts>> = {}
+  /** Dots that travel along the seizure circuit while a seizure is under way: one path per side, and one across the midline. */
+  private pulses: { curve: THREE.CatmullRomCurve3; dots: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[]; side: Side | 'cross' }[] = []
   private base = ''
   private volume: { origin: Vec3; shape: Vec3; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> } | null = null
   private volumeRequested = false
@@ -283,6 +289,7 @@ export class BrainScene {
     this.controls.addEventListener('start', () => (this.tween = null))
     this.controls.addEventListener('change', () => (this.dirty = true))
     this.buildNuclei()
+    this.buildPulses()
     this.resizer = new ResizeObserver(() => this.resize())
     this.resizer.observe(host)
     this.observer = new IntersectionObserver(([e]) => (this.visible = e.isIntersecting))
@@ -487,6 +494,23 @@ export class BrainScene {
       }
   }
 
+  private buildPulses() {
+    const dot = new THREE.SphereGeometry(1, 14, 10)
+    const make = (points: Vec3[], side: Side | 'cross', count: number) => {
+      const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)))
+      const dots = Array.from({ length: count }, () => {
+        const m = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color: SEIZURE_DOT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+        m.renderOrder = 7
+        m.visible = false
+        this.root.add(m)
+        return m
+      })
+      this.pulses.push({ curve, dots, side })
+    }
+    for (const side of SIDES) make(SPREAD_PATH.map((p) => mirror(p, side)), side, 9)
+    make(CROSS_PATH, 'cross', 4)
+  }
+
   private buildLead(geometry: LeadGeometry, segmented: boolean, betaAngle?: number): LeadParts {
     const group = new THREE.Group()
     const dir = new THREE.Vector3(...geometry.direction)
@@ -658,6 +682,11 @@ export class BrainScene {
         } else if (n.id === state.target) opacity = 0.85
         // The VIM and ANT are regions inside the thalamus: show each only when it is the target.
         if ((n.id === 'vim' || n.id === 'ant') && state.target !== n.id) visible = false
+        // The seizure circuit belongs to the epilepsy patient only, and is thin: drawn fainter.
+        if (SEIZURE_CIRCUIT.includes(n.id)) {
+          if (state.target !== 'ant') visible = false
+          opacity = Math.min(opacity, 0.6)
+        }
         mesh.visible = visible
         mesh.material.uniforms.opacity.value = opacity
       }
@@ -666,6 +695,49 @@ export class BrainScene {
     this.placeSlice(state)
     if (force || !previous || previous.view !== state.view || previous.targetSide !== state.targetSide) this.goTo(state.view, state.targetSide, !previous)
     this.buildLabels()
+  }
+
+  /**
+   * Epilepsy: the hippocampus and fornix glow with their side's seizure, and dots travel from the hippocampus
+   * to the ANT on each side that is seizing, and across the midline from the side where the seizure began.
+   * Returns whether anything changed.
+   */
+  private seizureCircuit(live: LiveSignals, t: number) {
+    const s = this.state
+    const on = !!s && s.target === 'ant' && s.view !== 'target'
+    // With reduced motion the dots stay put along the path instead of travelling.
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : t
+    const level = (side: Side) => (on && live.seizure ? Math.min(1.2, live.seizure[side] / 2) : 0)
+    let changed = false
+    if (s?.target === 'ant')
+      for (const side of SIDES)
+        for (const [id, k] of [['hippocampus', 1], ['fornix', 0.8], ['commissure', 0.6]] as const) {
+          const u = this.nuclei.get(side + id)!.material.uniforms
+          const goal = level(side) * k
+          const next = u.glow.value + (goal - u.glow.value) * 0.45
+          if (Math.abs(next - u.glow.value) > 0.003) changed = true
+          u.glow.value = Math.abs(next - goal) < 0.003 ? goal : next
+        }
+    for (const p of this.pulses) {
+      const from = p.side === 'cross' ? (live.onset ?? null) : p.side
+      const strength = from ? level(from) : 0
+      // Sagittal view shows the left side only.
+      const shown = strength > 0.03 && !(s?.view === 'sagittal' && p.side !== 'L')
+      p.dots.forEach((d, i) => {
+        if (d.visible !== shown) changed = true
+        d.visible = shown
+        if (!shown) return
+        // One trip along the left-to-right midline path runs backwards when the seizure began on the right.
+        let u = (time * (p.side === 'cross' ? 0.55 : 0.75) + i / p.dots.length) % 1
+        if (p.side === 'cross' && from === 'R') u = 1 - u
+        d.position.copy(p.curve.getPointAt(u))
+        const fade = Math.min(1, 6 * Math.min(u, 1 - u))
+        d.scale.setScalar(0.7 + 0.5 * Math.min(1, strength))
+        d.material.opacity = (0.35 + 0.55 * Math.min(1, strength)) * fade
+        changed = true
+      })
+    }
+    return changed
   }
 
   private buildLabels() {
@@ -698,11 +770,16 @@ export class BrainScene {
           if (s.target !== 'gpi') add('gpi', 'GPi', 'nucleus', mirror(nucleus('gpi').centre, 'R'), 'R')
           add('put', 'Putamen', 'nucleus', mirror(nucleus('putamen').centre, 'R'), 'R')
           add('thal', 'Thalamus', 'nucleus', mirror(nucleus('thalamus').centre, 'L'), 'L')
+          if (s.target === 'ant') add('hip', 'Hippocampus', 'nucleus', mirror([27, -23, -14], 'R'), 'R')
         } else {
           add('stnL', nucleus(s.target).short, 'nucleus', mirror(nucleus(s.target).centre, 'L'), 'L')
           add('thal', 'Thalamus', 'nucleus', mirror(nucleus('thalamus').centre, 'L'), 'L')
           add('cd', 'Caudate', 'nucleus', mirror([12, 15, 9], 'L'), 'L')
           add('rn', 'Red nucleus', 'nucleus', mirror(nucleus('rn').centre, 'L'), 'L')
+          if (s.target === 'ant') {
+            add('hip', 'Hippocampus', 'nucleus', mirror([27, -23, -14], 'L'), 'L')
+            add('fx', 'Fornix', 'nucleus', mirror([12, -33, 16], 'L'), 'L')
+          }
         }
       }
     }
@@ -839,6 +916,7 @@ export class BrainScene {
           animated = true
         }
       }
+      if (this.seizureCircuit(live, t)) animated = true
     }
     if (!(moving || this.dirty || (slow && animated))) return
     this.dirty = false
