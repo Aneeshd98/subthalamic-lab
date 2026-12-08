@@ -71,6 +71,15 @@ export function Chart({
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // A chart can mount while hidden (zero width) and be shown by a parent re-render, such as switching
+  // lesson tabs. The observer's update would land a frame late, painting one frame at the default width
+  // with shrunken text: measure on every render as well, before the browser paints. It only sets state
+  // when the width differs, so it settles at once.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const cw = figure.current?.clientWidth ?? 0
+    if (cw > 0 && Math.round(cw) !== fw) setFw(Math.round(cw))
+  })
   const w = Math.max(240, fw),
     // Height still follows width (within limits), so wide cards keep their tall charts.
     h = Math.round(height * Math.min(1.4, Math.max(0.75, w / 680))),
