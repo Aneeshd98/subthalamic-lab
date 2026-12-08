@@ -1,5 +1,5 @@
-export type Tool = 'lead' | 'sensing' | 'spectrum' | 'bursts' | 'movement' | 'stim' | 'adaptive' | 'review' | 'chronic' | 'tremor' | 'directional' | 'recording' | 'ultrasound'
-export type ModuleId = 'sensing' | 'beta' | 'bursts' | 'stim' | 'programming' | 'adaptive' | 'beyond'
+export type Tool = 'lead' | 'sensing' | 'spectrum' | 'bursts' | 'movement' | 'stim' | 'adaptive' | 'review' | 'chronic' | 'tremor' | 'directional' | 'recording' | 'ultrasound' | 'seizures' | 'detector' | 'responsive' | 'longterm'
+export type ModuleId = 'sensing' | 'beta' | 'bursts' | 'stim' | 'programming' | 'adaptive' | 'beyond' | 'epilepsy'
 
 export interface Reading {
   title: string
@@ -25,7 +25,7 @@ export interface Lesson {
   /** A prediction the learner commits to before running the experiment, revealed afterwards. */
   predict?: { question: string; options: string[]; answer: number; reveal: string }
   /** The condition this lesson's virtual patient has (default: Parkinson’s disease). */
-  disorder?: 'pd' | 'dystonia' | 'tremor'
+  disorder?: 'pd' | 'dystonia' | 'tremor' | 'epilepsy'
 }
 export interface CourseModule {
   id: ModuleId
@@ -62,6 +62,10 @@ const read = {
   rassoulou: pubmed("Exploring the electrophysiology of Parkinson's disease with magnetoencephalography and deep brain recordings"),
   tinkhauser: pubmed('Directional local field potentials: A tool to optimize deep brain stimulation'),
   fus: pubmed('A Randomized Trial of Focused Ultrasound Thalamotomy for Essential Tremor'),
+  sante: pubmed('Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy'),
+  santeLong: pubmed('Long-term efficacy and safety of thalamic stimulation for drug-resistant partial epilepsy'),
+  rns: pubmed('Responsive cortical stimulation for the treatment of medically intractable partial epilepsy'),
+  rnsNine: pubmed('Nine-year prospective efficacy and safety of brain-responsive neurostimulation for focal epilepsy'),
   adaptPd: pubmed('Long-Term Personalized Adaptive Deep Brain Stimulation in Parkinson Disease: A Nonrandomized Clinical Trial'),
 }
 
@@ -835,6 +839,154 @@ export const modules: CourseModule[] = [
         feedback: 'A lesion cannot be undone, so the team first checks the spot with reversible heating: tremor relief without tingling, weakness or speech problems.',
         hint: 'Which step of the procedure can still be taken back?',
         sources: [read.fus, read.tremor],
+      },
+    ],
+  },
+  {
+    id: 'epilepsy',
+    title: 'Epilepsy: scheduled and responsive stimulation',
+    summary: 'A different kind of signal: find focal seizures in thalamic recordings, tune a detector, and compare stimulation on a schedule with stimulation on demand.',
+    lessons: [
+      {
+        id: 'epilepsy-leads',
+        title: 'Leads for epilepsy',
+        intro: 'For focal seizures that medicines do not control, leads go to a hub of the seizure network or to the seizure focus itself.',
+        disorder: 'epilepsy',
+        explain: [
+          'About a third of people with epilepsy keep having seizures despite medication. When surgery to remove the seizure focus is not possible, neurostimulation is an option. Two approaches are approved in the US: deep brain stimulation of the anterior nucleus of the thalamus (ANT), approved in 2018, and responsive neurostimulation (RNS), approved in 2013.',
+          'ANT DBS places a lead in each anterior thalamus, a hub of the limbic circuit that focal seizures often reach. In the pivotal SANTE trial it stimulated on a schedule, whatever the brain was doing: one minute on, five minutes off, at 145 Hz. Responsive neurostimulation places leads at one or two seizure foci and stimulates only when it detects seizure-like activity.',
+          'In this lab both leads sit in the ANT, so you can record seizures reaching the thalamus on each side. The simulated patient’s seizures start on one side and spread to the other within a few seconds.',
+        ],
+        steps: [
+          'This lesson switches the virtual patient to focal epilepsy: the leads sit in the anterior nucleus of the thalamus. Choose Target view in the brain model.',
+          'Wait for a seizure: the region glows as seizure activity reaches it, first on one side, then on the other.',
+          'Reveal the seizure region to see where the lead crosses it.',
+        ],
+        tools: ['lead'],
+        task: 'What most distinguishes responsive neurostimulation from ANT DBS as delivered in the SANTE trial?',
+        options: [
+          'It stimulates when it detects seizure-like activity, through leads at the seizure focus',
+          'It is the only one of the two that needs brain surgery',
+          'It stimulates continuously at a higher frequency',
+        ],
+        correct: 0,
+        why: [
+          '',
+          'Both need brain surgery: ANT DBS leads go into the thalamus, and RNS leads go into or onto the brain at the focus.',
+          'It is the opposite: RNS stimulates in short bursts only after detections, while SANTE stimulated on a fixed schedule.',
+        ],
+        feedback: 'ANT DBS in SANTE ran on a schedule (one minute on, five off) from a network hub; responsive neurostimulation detects activity at the focus and responds with short bursts.',
+        hint: 'One runs on a timer; what does the other wait for?',
+        sources: [read.sante, read.rns],
+      },
+      {
+        id: 'seizure-signals',
+        title: 'What a seizure looks like',
+        intro: 'A focal seizure is not a single rhythm: it starts fast and small, then grows and slows until it stops abruptly.',
+        disorder: 'epilepsy',
+        explain: [
+          'In intracranial recordings, many focal seizures begin with low-voltage fast activity: a small, fast rhythm (beta to gamma) while the background flattens. It evolves into rhythmic activity that grows in amplitude and slows in frequency, often into spike-and-wave complexes, and then stops abruptly, often followed by a few seconds of suppressed, flat activity.',
+          'Between seizures, brief interictal spikes appear. They show that the tissue is irritable but are not seizures. Artifacts such as chewing can also produce bursts of large activity. A detector has to tell all of these apart.',
+          'Here a seizure lasts 14–24 seconds and they come every minute or so, so you can see several in a lesson; in real life seizures are usually days or weeks apart. Seizure patterns also differ between people and recording sites.',
+        ],
+        steps: [
+          'Set Scale to ±20 µV and Window to 10 s, and watch the spectrogram under the traces.',
+          'When a seizure comes, compare the left and right leads: which starts first?',
+          'In the Seizure overview, watch the dominant frequency during a seizure, then show the true seizures to check your reading.',
+        ],
+        tools: ['seizures', 'spectrum'],
+        predict: {
+          question: 'As the simulated seizure evolves, its dominant frequency will…',
+          options: ['Rise', 'Fall (slow down)', 'Stay the same'],
+          answer: 1,
+          reveal: 'It slows: after the fast onset, the rhythm starts near 6–8 Hz and slows towards 3 Hz while it grows, a common pattern of evolution in focal seizures.',
+        },
+        task: 'Seizure activity appears in the right ANT recording about three seconds before the left. What is the most likely explanation?',
+        options: [
+          'The seizure starts on the right side and spreads to the left',
+          'The seizure starts on the left side, and the right lead records it early',
+          'The right lead picks up more of the heartbeat',
+        ],
+        correct: 0,
+        why: [
+          '',
+          'A recording cannot show a seizure before it reaches the recorded tissue. Activity appearing first on the right points to a start on the right.',
+          'The heartbeat is a regular artifact at about once a second, not an evolving rhythm, and the bipolar pairs largely cancel it.',
+        ],
+        feedback: 'Activity appears first nearest where the seizure starts, then spreads. Here the right side leads, so the seizures most likely start on the right.',
+        hint: 'Can activity reach a recording before it has spread there?',
+        sources: [read.rns, read.sante],
+      },
+      {
+        id: 'seizure-detector',
+        title: 'Tune a seizure detector',
+        intro: 'Catch every seizure early without firing on chewing and spikes: the balance a responsive device has to strike.',
+        disorder: 'epilepsy',
+        practical: true,
+        explain: [
+          'Responsive devices detect seizures with simple features that can be computed continuously on a small implant. Line length (how much the signal moves per second) rises with both amplitude and frequency. Band amplitude follows activity in one frequency range. Area and spectral power are other common choices.',
+          'Each detector trades sensitivity against false alarms and speed. A low threshold catches seizures early but also fires on artifacts; persistence (how long the feature must stay above threshold) rejects brief events such as spikes and chewing, at the cost of a later detection. The channel matters too: a pair on the side where seizures start, and across the seizure region, sees them first and largest.',
+          'Clinicians tune real devices by reviewing the recordings they store. Here the detector is scored against the simulator’s true seizure times, over the time since you last changed a setting.',
+        ],
+        steps: [
+          'Find the side where seizures start (previous lesson) and choose a detector channel on that side.',
+          'Start with line length and watch for false alarms during chewing. Try a longer persistence, then the 3–9 Hz amplitude feature, and adjust the threshold.',
+          'When it looks right, leave the settings unchanged for 3 minutes with responsive stimulation off, then check the scores.',
+        ],
+        tools: ['detector'],
+        task: 'Your detector catches every seizure but also fires during chewing, which lasts one to three seconds. Which single change most directly rejects the chewing while still catching seizures?',
+        options: [
+          'Increase the persistence so the feature must stay high for longer',
+          'Lower the threshold',
+          'Move the detector to the other lead',
+        ],
+        correct: 0,
+        why: [
+          '',
+          'A lower threshold makes the detector fire more easily, so it adds false alarms rather than removing them.',
+          'Chewing reaches both leads, and the other lead sees the seizures later and smaller, so this mainly costs sensitivity and speed.',
+        ],
+        feedback: 'Seizures last much longer than chewing bursts, so requiring the feature to stay high for longer rejects the artifact at the cost of a slightly later detection.',
+        hint: 'What differs most between a seizure and a chewing burst?',
+        sources: [read.rns, read.rnsNine],
+      },
+      {
+        id: 'responsive-stim',
+        title: 'Respond, or stimulate on a schedule',
+        intro: 'Let detections trigger stimulation, then look at what the trials found over years.',
+        disorder: 'epilepsy',
+        explain: [
+          'With responsive stimulation on, each detection triggers a short burst on the detecting lead. In the RNS pivotal trial, seizures fell by 37.9% with stimulation against 17.3% with sham over the 12-week blinded period. In SANTE, scheduled ANT stimulation reduced seizures by a median of 40.4% against 14.5% without stimulation in the 3-month blinded phase.',
+          'Benefit grew with time in open-label follow-up: a median reduction of 69% at five years with ANT stimulation, and 75% at nine years with responsive stimulation. These later figures come without a control group, from the patients who stayed in the studies, so they should be read with care. Response varies widely, and some people barely improve.',
+          'Side effects differ. In SANTE’s blinded phase, depression and memory problems were reported more often with stimulation. In long-term RNS follow-up there were no serious adverse events related to stimulation; both need brain surgery, with its risks of bleeding and infection. Responsive stimulation stimulates only briefly when it detects; its benefit in people seems to build gradually rather than come from stopping each seizure.',
+        ],
+        steps: [
+          'Use the detector you tuned in the previous lesson. Switch responsive stimulation on and watch bursts follow detections.',
+          'Show the true seizures and count how many end early. Compare the time spent stimulating with scheduled ANT stimulation.',
+          'In the long-term outcome panel, compare the two therapies, then try New patient a few times to see the spread.',
+        ],
+        tools: ['responsive', 'longterm'],
+        predict: {
+          question: 'With responsive stimulation on, how many of this patient’s seizures will a burst stop early?',
+          options: ['Nearly all', 'Some, depending on the patient', 'None'],
+          answer: 1,
+          reveal: 'Some end early and many do not, and the share differs between patients. In people, the benefit of responsive stimulation grows over months and years, beyond stopping individual seizures.',
+        },
+        task: 'Median seizure reduction with responsive stimulation rose from 44% at one year to 75% at nine years. What is the most important caution when reading this?',
+        options: [
+          'Follow-up after the blinded phase was open-label, without a control group, and only patients who stayed in the study were counted',
+          'It means every patient had 75% fewer seizures after nine years',
+          'It shows that each burst stops a seizure',
+        ],
+        correct: 0,
+        why: [
+          '',
+          'A median is the middle patient: some improved far more, others barely at all.',
+          'Long-term seizure counts cannot show what each burst did, and acute termination does not seem to explain most of the benefit.',
+        ],
+        feedback: 'Open-label follow-up has no control group, and people who leave a study (often those doing poorly) drop out of later medians, so long-term figures can flatter the typical outcome.',
+        hint: 'Who is still counted after nine years, and what are they compared with?',
+        sources: [read.rnsNine, read.santeLong, read.rns, read.sante],
       },
     ],
   },

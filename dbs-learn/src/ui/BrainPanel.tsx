@@ -170,7 +170,7 @@ export function BrainPanel() {
             <div className="vp-bottom">
               <div className="legend3d">
                 <span>
-                  <i className="sw stn" /> {({ stn: 'STN', gpi: 'GPi', vim: 'VIM' } as const)[TARGET_OF[l.config.disorder]]} · glows with {RHYTHM[l.config.disorder].name}
+                  <i className="sw stn" /> {({ stn: 'STN', gpi: 'GPi', vim: 'VIM', ant: 'ANT' } as const)[TARGET_OF[l.config.disorder]]} · glows with {RHYTHM[l.config.disorder].name}
                 </span>
                 <span>
                   <i className="sw sense" /> sensing pair

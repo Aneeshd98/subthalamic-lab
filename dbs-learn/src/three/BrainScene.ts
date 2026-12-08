@@ -633,7 +633,7 @@ export class BrainScene {
         m.material.emissiveIntensity = stim ? 0.9 : sensing ? 0.75 : 0
       })
       // The generator region lives in the current target; reset the others.
-      for (const id of ['stn', 'gpi', 'vim']) {
+      for (const id of ['stn', 'gpi', 'vim', 'ant']) {
         const u = this.nuclei.get(side + id)!.material.uniforms
         u.split.value = id === state.target && state.revealed ? 1 : 0
         if (id !== state.target) u.glow.value = 0
@@ -648,7 +648,7 @@ export class BrainScene {
         const mesh = this.nuclei.get(side + n.id)!
         let visible = true,
           opacity = 0.9
-        const near: Record<Target, string[]> = { stn: ['stn', 'sn', 'rn'], gpi: ['gpi', 'gpe'], vim: ['vim', 'stn'] }
+        const near: Record<Target, string[]> = { stn: ['stn', 'sn', 'rn'], gpi: ['gpi', 'gpe'], vim: ['vim', 'stn'], ant: ['ant', 'caudate'] }
         if (target) {
           visible = side === state.targetSide && near[state.target].includes(n.id)
           opacity = n.id === state.target ? 0.5 : 0.4
@@ -656,8 +656,8 @@ export class BrainScene {
           visible = side === 'L' && !['putamen', 'gpe'].includes(n.id)
           opacity = n.id === state.target ? 0.9 : 0.7
         } else if (n.id === state.target) opacity = 0.85
-        // The VIM is a region inside the thalamus: show it only when it is the target.
-        if (n.id === 'vim' && state.target !== 'vim') visible = false
+        // The VIM and ANT are regions inside the thalamus: show each only when it is the target.
+        if ((n.id === 'vim' || n.id === 'ant') && state.target !== n.id) visible = false
         mesh.visible = visible
         mesh.material.uniforms.opacity.value = opacity
       }
@@ -685,6 +685,7 @@ export class BrainScene {
           add('ic', 'Internal capsule', 'nucleus', mirror([17.6, -11, -1], side), side)
           add('oc', 'Oculomotor fibres', 'nucleus', mirror([10.3, -15.2, -9.5], side), side)
         } else if (s.target === 'gpi') add('gpe', 'GPe', 'nucleus', mirror(nucleus('gpe').centre, side), side)
+        else if (s.target === 'ant') add('cd', 'Caudate', 'nucleus', mirror([14, 6, 14], side), side)
         else add('stnv', 'STN', 'nucleus', mirror(nucleus('stn').centre, side), side)
         if (lead) {
           lead.geometry.contacts.forEach((c, i) => add('c' + i, String(i), 'contact', c, side))

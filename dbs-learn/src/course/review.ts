@@ -25,6 +25,7 @@ const ASSUMPTIONS: [string, string, string][] = [
   ['Directional beta', 'A segment sees the beta source scaled by 1 + 0.75·cos(angle to the source); segments are compared with their level’s average.', 'A single point-like source direction.'],
   ['Other targets', 'Dystonia (GPi): low-frequency peak, unaffected by levodopa, reduced by stimulation. Essential tremor (VIM): tremor-frequency activity with posture, mostly opposite the active hand, reduced with tremor by stimulation.', 'Highly simplified; the course states this.'],
   ['Focused ultrasound', 'One axial plane through the left VIM. Vc begins 2.6 mm behind and the internal capsule 3.4 mm lateral of the planned target; each patient has a hidden best spot within about 1 mm and a heat-landing offset of up to 0.9 mm per axis. Test sonications (≈48 °C) affect a 1.6 mm zone reversibly; a lesion (≈57 °C) is 2.2 mm in radius with 1.0 mm of swelling the day after and 0.2 mm at three months. Side effects grow with how far the zone reaches past Vc or the capsule; unsteadiness with swelling.', 'Two-dimensional, single-sonication schematic; real lesions are built from several sonications and planned in three dimensions.'],
+  ['Focal epilepsy (ANT)', 'Each patient has a seizure focus on one side and an ictal rhythm of 6–8 Hz. Seizures last 14–24 s, 30–65 s apart (compressed for teaching): 3 s of low-voltage fast activity (22→16 Hz), then spike-and-wave slowing to 3 Hz, spreading to the other side after 2–4 s at about a third of the amplitude; 6 s of postictal suppression; isolated spikes every 5–13 s; chewing artefact in the recording only. The detector uses line length or 3–9 Hz band amplitude over a window, with a threshold, persistence and release below 80% for 1 s. Responsive bursts are delivered on detection; a burst in the first 10 s ends the seizure with a per-patient probability (some patients do not respond). Long-term seizure reductions are median curves from the SANTE and RNS pivotal and long-term reports.', 'Seizures are far more frequent than in life, and their shape is the same each time; the model makes no claim about seizure prediction.'],
   ['Analysis', 'Welch spectra (Hann, 50% overlap); beta band 13–35 Hz; a peak counts when it is a local maximum at least 2.5 times the mean of bins 3–6 Hz either side; bursts above the 75th percentile of the beta envelope for at least 100 ms.', 'Conventional choices; thresholds vary between studies.'],
 ]
 
@@ -69,7 +70,7 @@ export function reviewPack(recording: RecordingManifest) {
   modules.forEach((m, mi) => {
     add(`### Module ${mi + 1}: ${m.title}`, '', `_${m.summary}_`, '')
     m.lessons.forEach((l, li) => {
-      add(`#### ${mi + 1}.${li + 1} ${l.title}${l.disorder && l.disorder !== 'pd' ? ` (patient: ${l.disorder === 'dystonia' ? 'dystonia, GPi' : 'essential tremor, VIM'})` : ''}`, '', `> ${quote(l.intro)}`, '', '**What it teaches**', '')
+      add(`#### ${mi + 1}.${li + 1} ${l.title}${l.disorder && l.disorder !== 'pd' ? ` (patient: ${l.disorder === 'dystonia' ? 'dystonia, GPi' : l.disorder === 'epilepsy' ? 'focal epilepsy, ANT' : 'essential tremor, VIM'})` : ''}`, '', `> ${quote(l.intro)}`, '', '**What it teaches**', '')
       l.explain.forEach((p) => add(`- ${quote(p)}`))
       if (l.predict) {
         add('', `**Prediction:** ${l.predict.question}`, '')

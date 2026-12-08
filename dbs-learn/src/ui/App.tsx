@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, AudioWaveform, Cable, ClipboardCheck, Download, Upload, Gauge, Globe2, SlidersVertical, ChevronRight, CircleCheck, FlaskConical, GraduationCap, Layers3, PanelsTopLeft, Waves, Zap } from 'lucide-react'
+import { ArrowRight, AudioWaveform, Cable, ClipboardCheck, Download, Upload, Gauge, Globe2, SlidersVertical, ChevronRight, CircleCheck, FlaskConical, GraduationCap, Layers3, PanelsTopLeft, Waves, Zap, Radar } from 'lucide-react'
 import { LabProvider, load, store, useLab } from '../app/lab'
 import { lessons, modules, moduleOf, type ModuleId, type Tool } from '../course/content'
 import { LessonView, ModuleOutline, ToolView } from './Lesson'
@@ -11,7 +11,7 @@ import { applyProgress, exportProgress, validate } from '../app/progress'
 import { Traces } from './Traces'
 
 const route = () => window.location.hash.replace(/^#\/?/, '').split('/')
-const moduleIcon: Record<ModuleId, typeof Zap> = { sensing: Cable, beta: AudioWaveform, bursts: Waves, stim: Zap, programming: SlidersVertical, adaptive: Gauge, beyond: Globe2 }
+const moduleIcon: Record<ModuleId, typeof Zap> = { sensing: Cable, beta: AudioWaveform, bursts: Waves, stim: Zap, programming: SlidersVertical, adaptive: Gauge, beyond: Globe2, epilepsy: Radar }
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function Mark() {
@@ -67,7 +67,7 @@ function CourseMap({ done, passed, resume }: { done: string[]; passed: string[];
         <div>
           <div className="eyebrow">Learning path</div>
           <h1>Course map</h1>
-          <p>Seven modules take you from a single contact pair to programming, closed-loop stimulation and other disorders. Each ends with a practical graded from your own recording.</p>
+          <p>Eight modules take you from a single contact pair to programming, closed-loop stimulation, other disorders and epilepsy. Each ends with a practical graded from your own recording.</p>
         </div>
       </div>
       <div className="map-grid">
@@ -216,7 +216,7 @@ function AssessmentStatus() {
   )
 }
 
-const allTools: Tool[] = ['spectrum', 'recording', 'adaptive', 'review', 'directional', 'chronic', 'tremor', 'ultrasound', 'bursts', 'stim', 'movement', 'sensing']
+const allTools: Tool[] = ['spectrum', 'recording', 'adaptive', 'review', 'directional', 'chronic', 'tremor', 'ultrasound', 'seizures', 'detector', 'responsive', 'longterm', 'bursts', 'stim', 'movement', 'sensing']
 
 function Workspace() {
   const l = useLab()

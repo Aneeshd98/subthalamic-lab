@@ -6,7 +6,7 @@ An interactive teaching course on **deep brain stimulation (DBS) sensing**. Lear
 
 ## Course
 
-Seven modules, 20 lessons. Every lesson has a guide, a hands-on experiment and a checkpoint that explains why each wrong answer is wrong. Eleven lessons ask the learner to predict the outcome before the experiment opens, then compare.
+Eight modules, 25 lessons. Every lesson has a guide, a hands-on experiment and a checkpoint that explains why each wrong answer is wrong. Fourteen lessons ask the learner to predict the outcome before the experiment opens, then compare.
 
 | Module | Lessons | Graded practical |
 |---|---|---|
@@ -16,7 +16,8 @@ Seven modules, 20 lessons. Every lesson has a guide, a hands-on experiment and a
 | 4. Stimulation and artifacts | The stimulation artifact · Sandwich sensing · Stimulation suppresses beta | Measure where the 130 Hz artifact appears at 250 Hz sampling |
 | 5. Program the stimulator | Run a monopolar review · Where side effects come from | Find the contact with the widest therapeutic window |
 | 6. Adaptive DBS | Close the loop · Tune the controller | Run an adaptive controller that suppresses beta while using less energy |
-| 7. Beyond Parkinson's | Dystonia and the pallidum · Tremor and the thalamus | Measure the tremor-related frequency in the left VIM |
+| 7. Beyond Parkinson's | Dystonia and the pallidum · Tremor and the thalamus · Focused ultrasound: a lesion instead of a lead | Measure the tremor-related frequency in the left VIM |
+| 8. Epilepsy | Leads for epilepsy · What a seizure looks like · Tune a seizure detector · Respond, or stimulate on a schedule | Tune a seizure detector that catches every seizure with at most one false alarm and a median delay of 6 s or less |
 
 Practicals are graded from the learner's own recorded samples, so they cannot be passed by guessing, and they reject windows recorded in the wrong state.
 
@@ -48,8 +49,8 @@ Set `CHROME_PATH` to use a preinstalled Chrome for the browser tests. CI (`.gith
 | Part | Files | What it does |
 |---|---|---|
 | Simulator | `src/sim/model.ts`, `src/sim/worker.ts` | Seeded generator in a Web Worker at 250 Hz: contact voltages against the implant case, an artifact-free copy, directional segments, and witness lanes (ECG, stimulation, true burst state, sensed beta, accelerometer). |
-| Physiology | `model.ts`, `chronic.ts`, `field.ts` | Bursty beta shaped by medication, movement and stimulation; a hidden per-patient beta frequency, generator edge and direction; dyskinesia gamma that entrains to half the stimulation frequency; pallidal theta (dystonia) and thalamic tremor activity; ECG pickup; stimulation artifact with aliasing and saturation; an adaptive controller; a day of chronic beta; an illustrative field model for side effects. All parameters are tabulated in the review pack. |
-| Signal processing | `src/dsp/` | Ring buffer with state history, montages with ±400 µV saturation, Welch spectra with a peak-prominence test, band-pass and envelope, bursts, cue-locked averages, directional beta, the spectrogram, and the real-recording analysis. |
+| Physiology | `model.ts`, `chronic.ts`, `field.ts`, `ultrasound.ts`, `longterm.ts` | Bursty beta shaped by medication, movement and stimulation; a hidden per-patient beta frequency, generator edge and direction; dyskinesia gamma that entrains to half the stimulation frequency; pallidal theta (dystonia) and thalamic tremor activity; focal seizures recorded from the anterior thalamus, a seizure detector and responsive stimulation; a focused-ultrasound lesion model; ECG pickup; stimulation artifact with aliasing and saturation; an adaptive controller; a day of chronic beta; an illustrative field model for side effects. All parameters are tabulated in the review pack. |
+| Signal processing | `src/dsp/` | Ring buffer with state history, montages with ±400 µV saturation, Welch spectra with a peak-prominence test, band-pass and envelope, bursts, cue-locked averages, directional beta, the spectrogram, the seizure detector and its scoring, and the real-recording analysis. |
 | Course | `src/course/` | Lessons with references, practical graders, the assessment, and the review-pack generator. |
 | 3D brain | `src/three/`, `src/ui/BrainPanel.tsx` | Three.js scene: glass or solid brain, schematic nuclei, leads (ring or directional), the live glow, the activation volume, the hidden beta edge and direction, and an optional MRI template slice through the target. 2D fallback without WebGL. |
 | UI | `src/ui/`, `src/app/` | React app: live traces with a spectrogram strip, analysis tools, lessons, course map, free lab, assessment, progress transfer. Light and dark themes. |

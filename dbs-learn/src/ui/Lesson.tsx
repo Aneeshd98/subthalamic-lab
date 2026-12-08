@@ -5,6 +5,7 @@ import { lessons, moduleOf, modules, practicalLesson, type Lesson as LessonType,
 import { exercises, grade } from '../course/practicals'
 import { DISORDERS, RHYTHM } from '../sim/model'
 import { UltrasoundPanel } from './UltrasoundPanel'
+import { DetectorPanel, LongTermPanel, ResponsivePanel, SeizurePanel } from './EpilepsyPanels'
 import { AdaptivePanel, BurstPanel, ChronicPanel, DirectionalPanel, RecordingPanel, ReviewPanel, TremorPanel, MovementPanel, SensingPanel, SpectrumPanel, StimPanel } from './panels'
 
 type Pane = 'Guide' | 'Experiment' | 'Checkpoint'
@@ -37,6 +38,14 @@ export function ToolView({ tool, highRange = false }: { tool: Tool; highRange?: 
       return <RecordingPanel />
     case 'ultrasound':
       return <UltrasoundPanel />
+    case 'seizures':
+      return <SeizurePanel />
+    case 'detector':
+      return <DetectorPanel />
+    case 'responsive':
+      return <ResponsivePanel />
+    case 'longterm':
+      return <LongTermPanel />
   }
 }
 

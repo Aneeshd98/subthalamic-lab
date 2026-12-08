@@ -3,6 +3,8 @@ import { bestContact, thresholds } from '../sim/field'
 import { rowNamed, type Montage, type Row, type SignalStore } from '../dsp/store'
 import { BETA, bandPower, peak, welch } from '../dsp/spectrum'
 import { analyzeBursts } from '../dsp/bursts'
+import { median } from '../dsp/seizure'
+import { PRACTICAL_DETECT_S, PRACTICAL_LATENCY_S, scoreDetector } from '../dsp/detectorScore'
 import type { ModuleId } from './content'
 
 export interface Capture {
@@ -69,6 +71,16 @@ function checkCapture(store: SignalStore, c: Capture | undefined, medication: 'o
 }
 
 export const exercises: Record<ModuleId, Exercise> = {
+  epilepsy: {
+    steps: [
+      'Choose a detector channel on the side where seizures start, then set the feature, threshold, window and persistence.',
+      `Leave every detector setting unchanged for at least ${PRACTICAL_DETECT_S / 60} minutes, with responsive stimulation off, so that at least two seizures are scored.`,
+      `Aim for every seizure caught, at most one false alarm and a median delay of ${PRACTICAL_LATENCY_S} s or less.`,
+    ],
+    question: 'How many seizures did your detector catch in its scored window?',
+    unit: 'seizures',
+    takeaway: 'You tuned a detector that catches seizures quickly while ignoring chewing and spikes: the balance clinicians strike when programming responsive neurostimulation.',
+  },
   sensing: {
     steps: [
       'Medication OFF, stimulation off, at rest. Set Montage to Adjacent pairs and wait 8 seconds.',
@@ -150,6 +162,24 @@ const numeric = (answer: string) => (answer.trim() === '' ? NaN : Number(answer)
 export function grade(module: ModuleId, ctx: PracticalContext, answer: string): string | undefined {
   const { store, viewEnd, captures } = ctx
   switch (module) {
+    case 'epilepsy': {
+      const score = scoreDetector(store, viewEnd)
+      if (!store.spans(score.from, viewEnd, (c) => c.disorder === 'epilepsy' && !c.responsive.on))
+        return 'The scored window must be the focal epilepsy patient with responsive stimulation off.'
+      if (score.seconds < PRACTICAL_DETECT_S - 1)
+        return `Leave the detector settings unchanged for ${PRACTICAL_DETECT_S / 60} minutes; ${Math.floor(score.seconds)} s so far.`
+      const e = score.evaluation
+      if (e.seizures < 2) return 'Fewer than two seizures have been scored yet. Keep recording without changing the settings.'
+      if (e.missed)
+        return `The detector missed ${e.missed} of ${e.seizures} seizures. Use the side where seizures start and a pair across the seizure region, or lower the threshold.`
+      if (e.falseAlarms > 1)
+        return `${e.falseAlarms} false alarms. Raise the persistence to reject brief events such as chewing, or try the 3–9 Hz amplitude feature.`
+      const delay = median(e.latencies)
+      if (delay > PRACTICAL_LATENCY_S)
+        return `The median delay is ${delay.toFixed(1)} s. Lower the threshold or the persistence, or use the side where seizures start.`
+      if (numeric(answer) !== e.caught) return 'Enter the number of seizures caught, as the detector panel shows it.'
+      return
+    }
     case 'sensing': {
       if (ctx.montage !== 'Adjacent pairs') return 'Set Montage to Adjacent pairs.'
       const from = viewEnd - 8 * FS

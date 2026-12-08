@@ -35,6 +35,7 @@ For each item, tick _Accurate_ or _Needs change_ and say what to change. The que
 | Directional beta | A segment sees the beta source scaled by 1 + 0.75·cos(angle to the source); segments are compared with their level’s average. | A single point-like source direction. | ☐ OK ☐ Change |
 | Other targets | Dystonia (GPi): low-frequency peak, unaffected by levodopa, reduced by stimulation. Essential tremor (VIM): tremor-frequency activity with posture, mostly opposite the active hand, reduced with tremor by stimulation. | Highly simplified; the course states this. | ☐ OK ☐ Change |
 | Focused ultrasound | One axial plane through the left VIM. Vc begins 2.6 mm behind and the internal capsule 3.4 mm lateral of the planned target; each patient has a hidden best spot within about 1 mm and a heat-landing offset of up to 0.9 mm per axis. Test sonications (≈48 °C) affect a 1.6 mm zone reversibly; a lesion (≈57 °C) is 2.2 mm in radius with 1.0 mm of swelling the day after and 0.2 mm at three months. Side effects grow with how far the zone reaches past Vc or the capsule; unsteadiness with swelling. | Two-dimensional, single-sonication schematic; real lesions are built from several sonications and planned in three dimensions. | ☐ OK ☐ Change |
+| Focal epilepsy (ANT) | Each patient has a seizure focus on one side and an ictal rhythm of 6–8 Hz. Seizures last 14–24 s, 30–65 s apart (compressed for teaching): 3 s of low-voltage fast activity (22→16 Hz), then spike-and-wave slowing to 3 Hz, spreading to the other side after 2–4 s at about a third of the amplitude; 6 s of postictal suppression; isolated spikes every 5–13 s; chewing artefact in the recording only. The detector uses line length or 3–9 Hz band amplitude over a window, with a threshold, persistence and release below 80% for 1 s. Responsive bursts are delivered on detection; a burst in the first 10 s ends the seizure with a per-patient probability (some patients do not respond). Long-term seizure reductions are median curves from the SANTE and RNS pivotal and long-term reports. | Seizures are far more frequent than in life, and their shape is the same each time; the model makes no claim about seizure prediction. | ☐ OK ☐ Change |
 | Analysis | Welch spectra (Hann, 50% overlap); beta band 13–35 Hz; a peak counts when it is a local maximum at least 2.5 times the mean of bins 3–6 Hz either side; bursts above the 75th percentile of the beta envelope for at least 100 ms. | Conventional choices; thresholds vary between studies. | ☐ OK ☐ Change |
 
 ## 2. Lessons
@@ -656,6 +657,122 @@ Shown afterwards: Much of the early effect comes from swelling around the lesion
 Feedback when correct: A lesion cannot be undone, so the team first checks the spot with reversible heating: tremor relief without tingling, weakness or speech problems.
 
 Further reading: [A Randomized Trial of Focused Ultrasound Thalamotomy for Essential Tremor](https://pubmed.ncbi.nlm.nih.gov/?term=A%20Randomized%20Trial%20of%20Focused%20Ultrasound%20Thalamotomy%20for%20Essential%20Tremor); [Essential tremor: local field potentials in the thalamus](https://pubmed.ncbi.nlm.nih.gov/?term=Essential%20tremor%3A%20local%20field%20potentials%20in%20the%20thalamus)
+
+- [ ] Accurate  - [ ] Needs change: …
+
+### Module 8: Epilepsy: scheduled and responsive stimulation
+
+_A different kind of signal: find focal seizures in thalamic recordings, tune a detector, and compare stimulation on a schedule with stimulation on demand._
+
+#### 8.1 Leads for epilepsy (patient: focal epilepsy, ANT)
+
+> For focal seizures that medicines do not control, leads go to a hub of the seizure network or to the seizure focus itself.
+
+**What it teaches**
+
+- About a third of people with epilepsy keep having seizures despite medication. When surgery to remove the seizure focus is not possible, neurostimulation is an option. Two approaches are approved in the US: deep brain stimulation of the anterior nucleus of the thalamus (ANT), approved in 2018, and responsive neurostimulation (RNS), approved in 2013.
+- ANT DBS places a lead in each anterior thalamus, a hub of the limbic circuit that focal seizures often reach. In the pivotal SANTE trial it stimulated on a schedule, whatever the brain was doing: one minute on, five minutes off, at 145 Hz. Responsive neurostimulation places leads at one or two seizure foci and stimulates only when it detects seizure-like activity.
+- In this lab both leads sit in the ANT, so you can record seizures reaching the thalamus on each side. The simulated patient’s seizures start on one side and spread to the other within a few seconds.
+
+**Checkpoint:** What most distinguishes responsive neurostimulation from ANT DBS as delivered in the SANTE trial?
+
+- **It stimulates when it detects seizure-like activity, through leads at the seizure focus** (correct)
+- It is the only one of the two that needs brain surgery — _shown if chosen:_ Both need brain surgery: ANT DBS leads go into the thalamus, and RNS leads go into or onto the brain at the focus.
+- It stimulates continuously at a higher frequency — _shown if chosen:_ It is the opposite: RNS stimulates in short bursts only after detections, while SANTE stimulated on a fixed schedule.
+
+Feedback when correct: ANT DBS in SANTE ran on a schedule (one minute on, five off) from a network hub; responsive neurostimulation detects activity at the focus and responds with short bursts.
+
+Further reading: [Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Electrical%20stimulation%20of%20the%20anterior%20nucleus%20of%20thalamus%20for%20treatment%20of%20refractory%20epilepsy); [Responsive cortical stimulation for the treatment of medically intractable partial epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Responsive%20cortical%20stimulation%20for%20the%20treatment%20of%20medically%20intractable%20partial%20epilepsy)
+
+- [ ] Accurate  - [ ] Needs change: …
+
+#### 8.2 What a seizure looks like (patient: focal epilepsy, ANT)
+
+> A focal seizure is not a single rhythm: it starts fast and small, then grows and slows until it stops abruptly.
+
+**What it teaches**
+
+- In intracranial recordings, many focal seizures begin with low-voltage fast activity: a small, fast rhythm (beta to gamma) while the background flattens. It evolves into rhythmic activity that grows in amplitude and slows in frequency, often into spike-and-wave complexes, and then stops abruptly, often followed by a few seconds of suppressed, flat activity.
+- Between seizures, brief interictal spikes appear. They show that the tissue is irritable but are not seizures. Artifacts such as chewing can also produce bursts of large activity. A detector has to tell all of these apart.
+- Here a seizure lasts 14–24 seconds and they come every minute or so, so you can see several in a lesson; in real life seizures are usually days or weeks apart. Seizure patterns also differ between people and recording sites.
+
+**Prediction:** As the simulated seizure evolves, its dominant frequency will…
+
+- Rise
+- **Fall (slow down)** (expected)
+- Stay the same
+
+Shown afterwards: It slows: after the fast onset, the rhythm starts near 6–8 Hz and slows towards 3 Hz while it grows, a common pattern of evolution in focal seizures.
+
+**Checkpoint:** Seizure activity appears in the right ANT recording about three seconds before the left. What is the most likely explanation?
+
+- **The seizure starts on the right side and spreads to the left** (correct)
+- The seizure starts on the left side, and the right lead records it early — _shown if chosen:_ A recording cannot show a seizure before it reaches the recorded tissue. Activity appearing first on the right points to a start on the right.
+- The right lead picks up more of the heartbeat — _shown if chosen:_ The heartbeat is a regular artifact at about once a second, not an evolving rhythm, and the bipolar pairs largely cancel it.
+
+Feedback when correct: Activity appears first nearest where the seizure starts, then spreads. Here the right side leads, so the seizures most likely start on the right.
+
+Further reading: [Responsive cortical stimulation for the treatment of medically intractable partial epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Responsive%20cortical%20stimulation%20for%20the%20treatment%20of%20medically%20intractable%20partial%20epilepsy); [Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Electrical%20stimulation%20of%20the%20anterior%20nucleus%20of%20thalamus%20for%20treatment%20of%20refractory%20epilepsy)
+
+- [ ] Accurate  - [ ] Needs change: …
+
+#### 8.3 Tune a seizure detector (patient: focal epilepsy, ANT)
+
+> Catch every seizure early without firing on chewing and spikes: the balance a responsive device has to strike.
+
+**What it teaches**
+
+- Responsive devices detect seizures with simple features that can be computed continuously on a small implant. Line length (how much the signal moves per second) rises with both amplitude and frequency. Band amplitude follows activity in one frequency range. Area and spectral power are other common choices.
+- Each detector trades sensitivity against false alarms and speed. A low threshold catches seizures early but also fires on artifacts; persistence (how long the feature must stay above threshold) rejects brief events such as spikes and chewing, at the cost of a later detection. The channel matters too: a pair on the side where seizures start, and across the seizure region, sees them first and largest.
+- Clinicians tune real devices by reviewing the recordings they store. Here the detector is scored against the simulator’s true seizure times, over the time since you last changed a setting.
+
+**Checkpoint:** Your detector catches every seizure but also fires during chewing, which lasts one to three seconds. Which single change most directly rejects the chewing while still catching seizures?
+
+- **Increase the persistence so the feature must stay high for longer** (correct)
+- Lower the threshold — _shown if chosen:_ A lower threshold makes the detector fire more easily, so it adds false alarms rather than removing them.
+- Move the detector to the other lead — _shown if chosen:_ Chewing reaches both leads, and the other lead sees the seizures later and smaller, so this mainly costs sensitivity and speed.
+
+Feedback when correct: Seizures last much longer than chewing bursts, so requiring the feature to stay high for longer rejects the artifact at the cost of a slightly later detection.
+
+Further reading: [Responsive cortical stimulation for the treatment of medically intractable partial epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Responsive%20cortical%20stimulation%20for%20the%20treatment%20of%20medically%20intractable%20partial%20epilepsy); [Nine-year prospective efficacy and safety of brain-responsive neurostimulation for focal epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Nine-year%20prospective%20efficacy%20and%20safety%20of%20brain-responsive%20neurostimulation%20for%20focal%20epilepsy)
+
+**Module practical** (graded from the learner’s own recording): How many seizures did your detector catch in its scored window?
+
+- Choose a detector channel on the side where seizures start, then set the feature, threshold, window and persistence.
+- Leave every detector setting unchanged for at least 3 minutes, with responsive stimulation off, so that at least two seizures are scored.
+- Aim for every seizure caught, at most one false alarm and a median delay of 6 s or less.
+
+On passing: You tuned a detector that catches seizures quickly while ignoring chewing and spikes: the balance clinicians strike when programming responsive neurostimulation.
+
+- [ ] Accurate  - [ ] Needs change: …
+
+#### 8.4 Respond, or stimulate on a schedule (patient: focal epilepsy, ANT)
+
+> Let detections trigger stimulation, then look at what the trials found over years.
+
+**What it teaches**
+
+- With responsive stimulation on, each detection triggers a short burst on the detecting lead. In the RNS pivotal trial, seizures fell by 37.9% with stimulation against 17.3% with sham over the 12-week blinded period. In SANTE, scheduled ANT stimulation reduced seizures by a median of 40.4% against 14.5% without stimulation in the 3-month blinded phase.
+- Benefit grew with time in open-label follow-up: a median reduction of 69% at five years with ANT stimulation, and 75% at nine years with responsive stimulation. These later figures come without a control group, from the patients who stayed in the studies, so they should be read with care. Response varies widely, and some people barely improve.
+- Side effects differ. In SANTE’s blinded phase, depression and memory problems were reported more often with stimulation. In long-term RNS follow-up there were no serious adverse events related to stimulation; both need brain surgery, with its risks of bleeding and infection. Responsive stimulation stimulates only briefly when it detects; its benefit in people seems to build gradually rather than come from stopping each seizure.
+
+**Prediction:** With responsive stimulation on, how many of this patient’s seizures will a burst stop early?
+
+- Nearly all
+- **Some, depending on the patient** (expected)
+- None
+
+Shown afterwards: Some end early and many do not, and the share differs between patients. In people, the benefit of responsive stimulation grows over months and years, beyond stopping individual seizures.
+
+**Checkpoint:** Median seizure reduction with responsive stimulation rose from 44% at one year to 75% at nine years. What is the most important caution when reading this?
+
+- **Follow-up after the blinded phase was open-label, without a control group, and only patients who stayed in the study were counted** (correct)
+- It means every patient had 75% fewer seizures after nine years — _shown if chosen:_ A median is the middle patient: some improved far more, others barely at all.
+- It shows that each burst stops a seizure — _shown if chosen:_ Long-term seizure counts cannot show what each burst did, and acute termination does not seem to explain most of the benefit.
+
+Feedback when correct: Open-label follow-up has no control group, and people who leave a study (often those doing poorly) drop out of later medians, so long-term figures can flatter the typical outcome.
+
+Further reading: [Nine-year prospective efficacy and safety of brain-responsive neurostimulation for focal epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Nine-year%20prospective%20efficacy%20and%20safety%20of%20brain-responsive%20neurostimulation%20for%20focal%20epilepsy); [Long-term efficacy and safety of thalamic stimulation for drug-resistant partial epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Long-term%20efficacy%20and%20safety%20of%20thalamic%20stimulation%20for%20drug-resistant%20partial%20epilepsy); [Responsive cortical stimulation for the treatment of medically intractable partial epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Responsive%20cortical%20stimulation%20for%20the%20treatment%20of%20medically%20intractable%20partial%20epilepsy); [Electrical stimulation of the anterior nucleus of thalamus for treatment of refractory epilepsy](https://pubmed.ncbi.nlm.nih.gov/?term=Electrical%20stimulation%20of%20the%20anterior%20nucleus%20of%20thalamus%20for%20treatment%20of%20refractory%20epilepsy)
 
 - [ ] Accurate  - [ ] Needs change: …
 

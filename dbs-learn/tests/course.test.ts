@@ -18,7 +18,7 @@ function session(seed = 7) {
 }
 
 test('course content is complete and every answer index is valid', () => {
-  assert.equal(modules.length, 7)
+  assert.equal(modules.length, 8)
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length)
   for (const l of lessons) {
     assert.ok(l.correct >= 0 && l.correct < l.options.length, l.id)
@@ -130,6 +130,38 @@ test('the tremor practical measures the contralateral VIM peak during posture', 
   const hz = peak(welch(store.range(store.end - 8 * FS, store.end, rowNamed('L 0–2')!), 512), 3, 12).hz
   assert.equal(grade('beyond', ctx(), hz.toFixed(1)), undefined)
   assert.ok(grade('beyond', ctx(), (hz + 2).toFixed(1)))
+})
+
+test('the epilepsy practical needs a stable, accurate detector on the seizure side and the caught count', async () => {
+  const { scoreDetector } = await import('../src/dsp/detectorScore')
+  function ctx(store: SignalStore) {
+    const viewEnd = store.end
+    return { store, viewEnd, montage: 'Adjacent pairs' as const, captures: {} }
+  }
+  // Too soon after a change, and the wrong condition, are both refused.
+  {
+    const { store, run } = session()
+    run(30)
+    assert.match(grade('epilepsy', ctx(store), '1')!, /focal epilepsy/)
+    run(60, { disorder: 'epilepsy' })
+    assert.match(grade('epilepsy', ctx(store), '1')!, /unchanged/)
+  }
+  // A tuned detector passes, with only the caught count accepted as the answer.
+  let passed = false
+  for (const [a, b] of [[0, 2], [1, 3], [0, 1], [1, 2], [2, 3]]) {
+    const { g, store, run } = session()
+    run(1, { disorder: 'epilepsy' })
+    run(205, { detector: { feature: 'band', window: 1, persistence: 1, threshold: 5, side: g.subject.focus, a, b } })
+    const caught = scoreDetector(store, store.end).evaluation.caught
+    if (grade('epilepsy', ctx(store), String(caught)) !== undefined) continue
+    assert.ok(caught >= 2)
+    assert.match(grade('epilepsy', ctx(store), String(caught + 1))!, /number of seizures caught/)
+    run(5, { responsive: { on: true } })
+    assert.ok(grade('epilepsy', ctx(store), String(caught)))
+    passed = true
+    break
+  }
+  assert.ok(passed, 'no tuned pair passed the practical')
 })
 
 test('every wrong option explains why it is wrong', () => {

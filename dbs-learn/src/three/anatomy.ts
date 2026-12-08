@@ -50,6 +50,7 @@ export const NUCLEI: Nucleus[] = [
   { id: 'rn', name: 'Red nucleus', short: 'RN', color: '#e86f6f', centre: [5, -20, -8], radii: [3.2, 3.2, 3.6] },
   { id: 'sn', name: 'Substantia nigra', short: 'SN', color: '#6b6f86', centre: [10, -17, -11], radii: [9, 4.5, 1.6], axes: frame([0.45, -0.85, 0.12]) },
   { id: 'vim', name: 'Ventral intermediate nucleus (thalamus)', short: 'VIM', color: '#b48ef0', centre: [14, -18, 2], radii: [3.5, 3, 4] },
+  { id: 'ant', name: 'Anterior nucleus of the thalamus', short: 'ANT', color: '#e98fc0', centre: [6, -6, 11], radii: [3, 4, 3], axes: frame([-0.15, 1, 0.25]) },
   {
     id: 'caudate',
     name: 'Caudate nucleus',
@@ -113,9 +114,9 @@ export interface LeadGeometry {
   top: Vec3
 }
 
-export type Target = 'stn' | 'gpi' | 'vim'
-/** Aim points within each target: dorsolateral STN, posteroventral GPi, and the VIM itself. */
-const AIM: Record<Target, Vec3> = { stn: [1, -1, 0.6], gpi: [0.5, -2, -1.5], vim: [0, 0, 0] }
+export type Target = 'stn' | 'gpi' | 'vim' | 'ant'
+/** Aim points within each target: dorsolateral STN, posteroventral GPi, and the VIM and ANT themselves. */
+const AIM: Record<Target, Vec3> = { stn: [1, -1, 0.6], gpi: [0.5, -2, -1.5], vim: [0, 0, 0], ant: [0, 0, 0] }
 
 /** Places a lead so that the generator edge sits `border` mm above contact 0, as in the signal model. */
 export function leadGeometry(side: Side, border: number, target: Target = 'stn'): LeadGeometry {

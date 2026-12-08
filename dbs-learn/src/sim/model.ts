@@ -7,6 +7,7 @@
  * This is a simplified educational model. It is not a device model and must not
  * be used to choose stimulation settings for a person.
  */
+import { OnlineDetector, type DetectorSettings } from '../dsp/seizure'
 
 export const FS = 250
 export const SIDES = ['L', 'R'] as const
@@ -27,8 +28,9 @@ export const contactZ = (contact: number) => contact * PITCH_MM
  * Witness lanes: the heart, delivered stimulation (mA), true burst state, the true beta envelope,
  * and the adaptive controller's own beta estimate (µV).
  */
-export const LANE = { neural: 8, ecg: 16, stimL: 17, stimR: 18, burstL: 19, burstR: 20, betaL: 21, betaR: 22, senseL: 23, senseR: 24, accel: 25, segments: 26 } as const
-export const STRIDE = 38
+export const LANE = { neural: 8, ecg: 16, stimL: 17, stimR: 18, burstL: 19, burstR: 20, betaL: 21, betaR: 22, senseL: 23, senseR: 24, accel: 25, segments: 26, seizureL: 38, seizureR: 39, detect: 40 } as const
+/** Lanes 38–40 (epilepsy): true seizure intensity per side, and the online detector's state. */
+export const STRIDE = 41
 /** Directional leads split contact levels 1 and 2 into segments a, b and c, 120° apart (a faces anterior). */
 export const SEGMENTS = ['a', 'b', 'c'] as const
 export const SEGMENT_ANGLE = [0, 120, 240]
@@ -41,19 +43,21 @@ export function laneContact(lane: number): { contact: number; segment?: number }
 }
 
 export type Movement = 'rest' | 'left' | 'right'
-/** Parkinson's disease (STN), dystonia (GPi) or essential tremor (VIM thalamus). */
-export type Disorder = 'pd' | 'dystonia' | 'tremor'
-export const TARGET_OF = { pd: 'stn', dystonia: 'gpi', tremor: 'vim' } as const
+/** Parkinson's disease (STN), dystonia (GPi), essential tremor (VIM thalamus) or focal epilepsy (anterior thalamus). */
+export type Disorder = 'pd' | 'dystonia' | 'tremor' | 'epilepsy'
+export const TARGET_OF = { pd: 'stn', dystonia: 'gpi', tremor: 'vim', epilepsy: 'ant' } as const
 export const DISORDERS: { id: Disorder; label: string; target: string }[] = [
   { id: 'pd', label: 'Parkinson’s disease', target: 'STN' },
   { id: 'dystonia', label: 'Dystonia', target: 'GPi' },
   { id: 'tremor', label: 'Essential tremor', target: 'VIM' },
+  { id: 'epilepsy', label: 'Focal epilepsy', target: 'ANT' },
 ]
 /** The rhythm each condition's simulated recording is built around: a short tag for labels, and a name for prose. */
 export const RHYTHM: Record<Disorder, { tag: string; name: string }> = {
   pd: { tag: 'β', name: 'beta' },
   dystonia: { tag: 'θ/α', name: 'θ/α rhythm' },
   tremor: { tag: 'tremor-band', name: 'tremor rhythm' },
+  epilepsy: { tag: 'seizure', name: 'seizure activity' },
 }
 export interface StimSettings {
   on: boolean
@@ -77,6 +81,14 @@ export interface AdaptiveSettings {
   min: number
   max: number
 }
+/** Responsive stimulation: each detection triggers a short burst on the detecting lead. */
+export interface ResponsiveSettings {
+  on: boolean
+  /** Burst amplitude (mA). */
+  amplitude: number
+  /** Burst length (s). */
+  burst: number
+}
 export interface Config {
   medication: 'off' | 'on'
   movement: Movement
@@ -87,10 +99,14 @@ export interface Config {
   dyskinesia: boolean
   disorder: Disorder
   lead: 'ring' | 'directional'
+  detector: DetectorSettings
+  responsive: ResponsiveSettings
 }
-export type ConfigPatch = Partial<Omit<Config, 'stim' | 'adaptive'>> & {
+export type ConfigPatch = Partial<Omit<Config, 'stim' | 'adaptive' | 'detector' | 'responsive'>> & {
   stim?: Partial<Omit<StimSettings, 'contact'>> & { contact?: Partial<Record<Side, number>> }
   adaptive?: Partial<AdaptiveSettings>
+  detector?: Partial<DetectorSettings>
+  responsive?: Partial<ResponsiveSettings>
 }
 export const INITIAL: Config = {
   medication: 'off',
@@ -101,6 +117,8 @@ export const INITIAL: Config = {
   dyskinesia: false,
   disorder: 'pd',
   lead: 'ring',
+  detector: { feature: 'linelength', threshold: 300, window: 1, persistence: 0.5, side: 'L', a: 0, b: 2 },
+  responsive: { on: false, amplitude: 2, burst: 0.2 },
 }
 export function applyPatch(config: Config, patch: ConfigPatch): Config {
   return {
@@ -112,6 +130,8 @@ export function applyPatch(config: Config, patch: ConfigPatch): Config {
       contact: { ...config.stim.contact, ...patch.stim?.contact },
     },
     adaptive: { ...config.adaptive, ...patch.adaptive },
+    detector: { ...config.detector, ...patch.detector },
+    responsive: { ...config.responsive, ...patch.responsive },
   }
 }
 
@@ -140,6 +160,12 @@ export interface Subject {
   tremorHz: number
   /** Direction (degrees from anterior, towards lateral) in which the beta generator lies from the lead. */
   betaAngle: Record<Side, number>
+  /** Epilepsy: the side seizures start on. */
+  focus: Side
+  /** Epilepsy: frequency of the rhythmic phase as it begins (Hz); it slows towards 3 Hz. */
+  ictalHz: number
+  /** Epilepsy: how strongly this person responds to stimulation, 0 (not at all) to 1. */
+  responder: number
 }
 
 export function randomGenerator(seed: number) {
@@ -168,6 +194,16 @@ export function makeSubject(seed: number): Subject {
     thetaHz: { L: Math.round((5 + 4 * extra()) * 10) / 10, R: Math.round((5 + 4 * extra()) * 10) / 10 },
     tremorHz: Math.round((4.5 + 2.5 * extra()) * 10) / 10,
     betaAngle: { L: Math.round(360 * extra()), R: Math.round(360 * extra()) },
+    ...epilepsyTraits(seed),
+  }
+}
+function epilepsyTraits(seed: number) {
+  const r = randomGenerator(seed ^ 0xe9e1)
+  return {
+    focus: (r() < 0.5 ? 'L' : 'R') as Side,
+    ictalHz: Math.round((6 + 2 * r()) * 10) / 10,
+    // A few people barely respond, as in the trials; most respond partly.
+    responder: Math.round((r() < 0.2 ? 0.1 * r() : 0.35 + 0.65 * r()) * 100) / 100,
   }
 }
 
@@ -210,6 +246,18 @@ export class Generator {
   private adaptAmp = [0, 0]
   private bp = new Float64Array(8)
   private estimate = [0, 0]
+  /** Epilepsy has its own random stream, so the other conditions keep their exact samples. */
+  private epi: () => number
+  /** Seizure schedule (samples): time to the next onset, time since onset (-1 between seizures), artefacts and spikes. */
+  private sz = { next: 0, t: -1, dur: 0, spread: 0, post: 0, chew: 0, chewLen: 0, chewNext: 0, spike: -1, spikeNext: 0 }
+  private szPhase = [0, 0]
+  private detector: OnlineDetector
+  private acq = new Float64Array(NCH)
+  /** Responsive stimulation: samples left in the current burst, blanking after it, therapies in this episode. */
+  private burst = 0
+  private blank = 0
+  private therapies = 0
+  private sinceTherapy = 0
 
   constructor(seed = 7, config: ConfigPatch = {}) {
     this.config = applyPatch(INITIAL, config)
@@ -219,7 +267,47 @@ export class Generator {
     this.heart = randomGenerator(seed ^ 0xec9)
     this.segRandom = randomGenerator(seed ^ 0x5e9)
     this.med = this.config.medication === 'on' ? 1 : 0
+    this.epi = randomGenerator(seed ^ 0x5e12e)
+    this.detector = new OnlineDetector(this.config.detector, FS)
+    this.resetSeizures()
     this.states.push({ sample: 0, config: this.config })
+  }
+
+  /** The first seizure comes within 10–20 s, so a learner meets one soon after switching to epilepsy. */
+  private resetSeizures() {
+    const r = this.epi
+    Object.assign(this.sz, { next: Math.round((10 + 10 * r()) * FS), t: -1, post: 0, chew: 0, chewNext: Math.round((6 + 10 * r()) * FS), spike: -1, spikeNext: Math.round((3 + 4 * r()) * FS) })
+  }
+
+  /** Seizures last 14–24 s with 30–65 s between them: compressed from hours so a lesson sees several. */
+  private seizureClock() {
+    const z = this.sz,
+      r = this.epi
+    if (z.t < 0) {
+      if (z.post > 0) z.post--
+      if (--z.next <= 0) {
+        z.t = 0
+        z.dur = Math.round((14 + 10 * r()) * FS)
+        z.spread = Math.round((2 + 2 * r()) * FS)
+      }
+    } else if (++z.t >= z.dur) {
+      z.t = -1
+      z.post = 6 * FS
+      z.next = Math.round((30 + 35 * r()) * FS)
+    }
+    // Chewing: jaw movement and muscle bursts, 1.5–3 s long every 18–48 s.
+    if (z.chew > 0) z.chew--
+    else if (--z.chewNext <= 0) {
+      z.chew = z.chewLen = Math.round((1.5 + 1.5 * r()) * FS)
+      z.chewNext = Math.round((18 + 30 * r()) * FS)
+    }
+    // Interictal spikes between seizures, every 5–13 s.
+    if (z.spike >= 0) {
+      if (++z.spike > 0.15 * FS) z.spike = -1
+    } else if (z.t < 0 && --z.spikeNext <= 0) {
+      z.spike = 0
+      z.spikeNext = Math.round((5 + 8 * r()) * FS)
+    }
   }
 
   configure(patch: ConfigPatch, label?: string) {
@@ -233,6 +321,11 @@ export class Generator {
     }
     this.states.push({ sample: this.sample, config: this.config })
     if (label) this.marks.push({ sample: this.sample, label, kind: 'action' })
+    const d = old.detector,
+      e = this.config.detector
+    if (d.feature !== e.feature || d.threshold !== e.threshold || d.window !== e.window || d.persistence !== e.persistence || d.side !== e.side || d.a !== e.a || d.b !== e.b)
+      this.detector = new OnlineDetector(e, FS)
+    if (old.disorder !== 'epilepsy' && this.config.disorder === 'epilepsy') this.resetSeizures()
   }
 
   mark(label: string, kind: Mark['kind'] = 'cue') {
@@ -272,6 +365,17 @@ export class Generator {
         1000 *
         (bump(b, 0.2, 0.011) - 0.22 * bump(b, 0.232, 0.011) - 0.08 * bump(b, 0.17, 0.01) + 0.28 * bump(b, 0.5, 0.05))
       out[o + LANE.ecg] = ecg
+      const epi = cfg.disorder === 'epilepsy'
+      // Chewing reaches every contact almost equally; unequal contact gains let a little through each pair.
+      let chew = 0
+      if (epi) {
+        this.seizureClock()
+        const z = this.sz
+        if (z.chew > 0) {
+          const u = (z.chewLen - z.chew) / FS
+          chew = 40 * Math.sin(TAU * 1.4 * u) + ((u * 1.4) % 1 < 0.35 ? CHEW_EMG * (this.epi() - 0.5) * 3.46 : 0)
+        }
+      }
       for (let si = 0; si < 2; si++) {
         const side = SIDES[si],
           border = sub.border[side]
@@ -284,10 +388,13 @@ export class Generator {
         this.moveF[si] += (target - this.moveF[si]) / (0.12 * FS)
         const k = cfg.stim.contact[side]
         const adaptive = cfg.adaptive.on && cfg.stim.on
-        const amp = adaptive ? this.adaptAmp[si] : cfg.stim.amplitude
+        // Responsive bursts on the detecting lead start and stop at once, without the soft start.
+        const responsive = cfg.responsive.on && side === cfg.detector.side
+        const amp = responsive ? (this.burst > 0 ? cfg.responsive.amplitude : 0) : adaptive ? this.adaptAmp[si] : cfg.stim.amplitude
         const want = cfg.stim.on && (adaptive || amp > 0) ? 1 : 0
         // Soft start: amplitude ramps over half a second.
-        this.ramp[si] = Math.max(0, Math.min(1, this.ramp[si] + (want ? 1 : -1) / (0.5 * FS)))
+        if (responsive) this.ramp[si] = this.burst > 0 ? 1 : 0
+        else this.ramp[si] = Math.max(0, Math.min(1, this.ramp[si] + (want ? 1 : -1) / (0.5 * FS)))
         const reach = Math.exp(-((contactZ(k) - (border - 1)) ** 2) / (2 * 2.2 ** 2))
         // Charge per pulse matters: express the amplitude as its 60 µs equivalent (strength–duration, chronaxie 40 µs).
         const pw = cfg.stim.pulseWidth || 60
@@ -329,6 +436,42 @@ export class Generator {
         const entrained = this.ramp[si] > 0.5 && half >= 55 && half <= 95
         this.gammaPhase[si] += (TAU * (entrained ? half : sub.gammaHz[side] + 0.6 * Math.sin(0.19 * t + si))) / FS
         const gamma = 1.6 * this.dysk * Math.sin(this.gammaPhase[si])
+        // Epilepsy: the seizure rhythm, interictal spikes and the background it suppresses (bg).
+        let sv = 0,
+          intensity = 0,
+          bg = 1
+        if (epi) {
+          const z = this.sz,
+            atFocus = SIDES.indexOf(sub.focus) === si
+          if (z.t >= 0) {
+            const tau = z.t - (atFocus ? 0 : z.spread),
+              dur = z.dur - (atFocus ? 0 : z.spread),
+              lvfa = 3 * FS
+            if (tau >= 0) {
+              let hz: number, a: number
+              if (tau < lvfa) {
+                // Onset: low-voltage fast activity, slowing from 22 to 16 Hz, with the background flattened.
+                hz = 22 - (6 * tau) / lvfa
+                a = 0.25 + (0.45 * tau) / lvfa
+                bg = 0.5
+              } else {
+                // Then rhythmic spike-and-wave that slows towards 3 Hz and grows until an abrupt end.
+                const p = (tau - lvfa) / Math.max(1, dur - lvfa)
+                hz = sub.ictalHz - (sub.ictalHz - 3) * p
+                a = 1.2 + 1.8 * p
+              }
+              this.szPhase[si] += (TAU * hz) / FS
+              const ph = this.szPhase[si]
+              const wave = tau < lvfa ? Math.sin(ph) : (Math.sin(ph) + 0.6 * Math.sin(2 * ph + 0.5) + 0.35 * Math.sin(3 * ph + 1)) / 1.4
+              intensity = a * (atFocus ? 1 : 0.35) * sub.gain[side]
+              sv = ICTAL_UV * intensity * wave
+            }
+          } else if (z.post > 0) bg = 0.3 + 0.7 * (1 - z.post / (6 * FS))
+          if (z.spike >= 0) {
+            const u = z.spike / FS
+            sv += (atFocus ? 1 : 0.3) * SPIKE_UV * (Math.exp(-(((u - 0.02) / 0.008) ** 2)) - 0.35 * Math.exp(-(((u - 0.08) / 0.03) ** 2)))
+          }
+        }
         const far = (this.shared[si] = 0.995 * this.shared[si] + 0.42 * this.gauss())
         const stimAmp = 250 * amp * this.ramp[si]
         const f = cfg.stim.frequency
@@ -339,7 +482,8 @@ export class Generator {
           const i = si * 4 + c
           const slow = (this.local[2 * i] = 0.97 * this.local[2 * i] + 0.2 * this.gauss())
           const fast = (this.local[2 * i + 1] = 0.5 * this.local[2 * i + 1] + 0.45 * this.gauss())
-          const neural = betaWeight(contactZ(c), border) * (beta + gamma) + far + slow + fast
+          const neural = epi ? betaWeight(contactZ(c), border) * (beta * bg + gamma + sv) + far + (slow + fast) * bg : betaWeight(contactZ(c), border) * (beta + gamma) + far + slow + fast
+          const chewed = epi ? chew * (1 + CHEW_GAIN * c) * (si ? 0.9 : 1) : 0
           // The implant case is the reference and sits in the chest, so the heart is a shared input.
           const cardiac = cfg.ecg ? ecg * 0.025 * (1 + 0.018 * c) * (si ? 0.8 : 1) : 0
           let artifact = 0
@@ -348,7 +492,7 @@ export class Generator {
             // Slight tissue asymmetry keeps the flanking-pair residual small but non-zero.
             artifact = ((stimAmp * (c > k ? 1.03 : 1)) / (1 + d / 0.75)) * wave
           }
-          out[o + i] = acquired[c] = neural + cardiac + artifact
+          out[o + i] = acquired[c] = epi ? neural + cardiac + artifact + chewed : neural + cardiac + artifact
           out[o + LANE.neural + i] = neural
           if (c === 1 || c === 2) {
             // Each segment sees the generator more strongly the more it faces it; the three average to the ring.
@@ -357,7 +501,9 @@ export class Generator {
               const n = si * 6 + (c - 1) * 3 + g
               this.segNoise[n] = 0.6 * this.segNoise[n] + 0.5 * (this.segRandom() - 0.5)
               const facing = 1 + 0.75 * Math.cos(((SEGMENT_ANGLE[g] - sub.betaAngle[side]) * Math.PI) / 180)
-              const v = betaWeight(contactZ(c), border) * (beta * facing + gamma) + far + slow + fast + this.segNoise[n] + cardiac + artifact
+              const v = epi
+                ? betaWeight(contactZ(c), border) * (beta * bg * facing + gamma + sv) + far + (slow + fast) * bg + this.segNoise[n] + cardiac + artifact + chewed
+                : betaWeight(contactZ(c), border) * (beta * facing + gamma) + far + slow + fast + this.segNoise[n] + cardiac + artifact
               out[o + segLane(side, c as 1 | 2, g)] = v
               sum += v
             }
@@ -386,12 +532,46 @@ export class Generator {
         out[o + (si ? LANE.senseR : LANE.senseL)] = this.estimate[si]
         out[o + (si ? LANE.burstR : LANE.burstL)] = inBurst
         out[o + (si ? LANE.stimR : LANE.stimL)] = this.ramp[si] * amp
-        out[o + (si ? LANE.betaR : LANE.betaL)] = level * envelope
+        out[o + (si ? LANE.betaR : LANE.betaL)] = epi ? level * envelope * bg + 1.5 * intensity : level * envelope
+        out[o + (si ? LANE.seizureR : LANE.seizureL)] = intensity
+        for (let c = 0; c < CONTACTS; c++) this.acq[si * 4 + c] = acquired[c]
         // The accelerometer sits on the active hand, whose tremor is driven by the opposite thalamus.
         if (tremor && contra)
           out[o + LANE.accel] = 80 * this.posture[si] * (1 - 0.85 * sf) * (0.85 + 0.15 * Math.sin(0.9 * t) + 0.08 * Math.sin(2.3 * t)) * Math.sin(this.phase[si] - 0.6)
       }
+      if (epi || cfg.responsive.on) this.respond(cfg, out, o)
     }
     return out
   }
+
+  /**
+   * The online detector watches its pair; with responsive stimulation on, each detection triggers a
+   * burst on that lead, then the input is blanked for half a second. Up to five therapies per episode.
+   */
+  private respond(cfg: Config, out: Float32Array, o: number) {
+    const d = cfg.detector,
+      base = d.side === 'L' ? 0 : 4
+    const x = Math.max(-RANGE_UV, Math.min(RANGE_UV, this.acq[base + d.a] - this.acq[base + d.b]))
+    if (this.burst > 0 && --this.burst === 0) this.blank = Math.round(0.5 * FS)
+    const blank = this.burst > 0 || this.blank > 0
+    if (this.blank > 0) this.blank--
+    if (++this.sinceTherapy > 10 * FS) this.therapies = 0
+    if (this.detector.step(x, blank) && cfg.responsive.on && this.therapies < 5) {
+      this.burst = Math.max(1, Math.round(cfg.responsive.burst * FS))
+      this.therapies++
+      this.sinceTherapy = 0
+      this.detector.rearm()
+      // Early in a seizure a burst sometimes ends it; how often depends on the person.
+      const z = this.sz
+      if (z.t >= 0 && z.t < 10 * FS && this.epi() < 0.3 * this.subject.responder) z.dur = Math.min(z.dur, z.t + Math.round(1.5 * FS))
+    }
+    out[o + LANE.detect] = this.burst > 0 ? 2 : this.detector.active ? 1 : 0
+  }
 }
+
+/** Epilepsy amplitudes (µV at a contact fully inside the generator region). */
+const ICTAL_UV = 9
+const SPIKE_UV = 28
+/** Chewing: muscle-burst amplitude (µV, common to all contacts) and the gain step between contacts. */
+const CHEW_EMG = 16
+const CHEW_GAIN = 0.07

@@ -44,7 +44,7 @@ export function PatientBar() {
         <span>
           <b>{l.exam ? 'Assessment patient' : `Virtual patient #${l.seed}`}</b>
           <small>
-            Bilateral {{ stn: 'STN', gpi: 'GPi', vim: 'VIM' }[TARGET_OF[l.config.disorder]]} · {l.config.lead === 'directional' ? 'directional' : '4-ring'} leads
+            Bilateral {{ stn: 'STN', gpi: 'GPi', vim: 'VIM', ant: 'ANT' }[TARGET_OF[l.config.disorder]]} · {l.config.lead === 'directional' ? 'directional' : '4-ring'} leads
           </small>
         </span>
       </div>
@@ -74,6 +74,7 @@ export function PatientBar() {
         </div>
       </div>
       )}
+      {now.disorder !== 'epilepsy' && (
       <div className="control">
         <span className="control-label">
           <Hand size={14} /> {now.disorder === 'tremor' ? 'Posture' : 'Movement'}
@@ -92,6 +93,7 @@ export function PatientBar() {
           ))}
         </div>
       </div>
+      )}
       {now.disorder === 'pd' && (
       <button
         className={'status-chip toggle' + (now.dyskinesia ? ' on' : '')}
@@ -102,9 +104,9 @@ export function PatientBar() {
         Dyskinesia {now.dyskinesia ? (now.medication === 'on' ? 'on' : 'on · needs levodopa') : 'off'}
       </button>
       )}
-      <span className={'status-chip' + (now.stim.on ? ' stim' : '')}>
+      <span className={'status-chip' + (now.stim.on || now.responsive.on ? ' stim' : '')}>
         <Zap size={13} />
-        {!now.stim.on ? 'Stimulation off' : now.adaptive.on ? `Adaptive · up to ${now.adaptive.max} mA` : `Stim ${now.stim.amplitude.toFixed(1)} mA · ${now.stim.frequency} Hz`}
+        {now.responsive.on ? `Responsive · ${now.responsive.amplitude.toFixed(1)} mA bursts` : !now.stim.on ? 'Stimulation off' : now.adaptive.on ? `Adaptive · up to ${now.adaptive.max} mA` : `Stim ${now.stim.amplitude.toFixed(1)} mA · ${now.stim.frequency} Hz`}
       </span>
       {bpm && (
         <span className="status-chip heart" title="Heart rate from the ECG witness">

@@ -106,21 +106,27 @@ export function Chart({
   const X = (x: number) => L + ((x - x0) / (x1 - x0)) * pw
   const Y = (v: number) => T + ((hi - tf(v)) / (hi - lo)) * ph
   const Yraw = (t: number) => T + ((hi - t) / (hi - lo)) * ph
+  // Non-finite values (NaN) are gaps: the line breaks there.
   const points = (s: Series) => {
     const n = s.y.length
     const step = Math.max(1, Math.floor(n / pw))
-    const out: [number, number][] = []
+    const runs: [number, number][][] = [[]]
     for (let i = 0; i < n; i += step) {
-      let mn = i,
-        mx = i
-      for (let j = i + 1; j < Math.min(n, i + step); j++) {
-        if (s.y[j] < s.y[mn]) mn = j
-        if (s.y[j] > s.y[mx]) mx = j
+      let mn = -1,
+        mx = -1
+      for (let j = i; j < Math.min(n, i + step); j++) {
+        if (!Number.isFinite(s.y[j])) continue
+        if (mn < 0 || s.y[j] < s.y[mn]) mn = j
+        if (mx < 0 || s.y[j] > s.y[mx]) mx = j
+      }
+      if (mn < 0) {
+        if (runs.at(-1)!.length) runs.push([])
+        continue
       }
       for (const k of mn === mx ? [mn] : mn < mx ? [mn, mx] : [mx, mn])
-        out.push([X(x0 + ((x1 - x0) * k) / Math.max(1, n - 1)), Math.max(T, Math.min(T + ph, Y(s.y[k])))])
+        runs.at(-1)!.push([X(x0 + ((x1 - x0) * k) / Math.max(1, n - 1)), Math.max(T, Math.min(T + ph, Y(s.y[k])))])
     }
-    return out
+    return runs.filter((r) => r.length >= 2)
   }
   const xStep = niceStep(x1 - x0, w < 420 ? 4 : 6)
   const xTicks: number[] = []
@@ -220,12 +226,13 @@ export function Chart({
         ))}
         <g clipPath={`url(#${id}-clip)`}>
           {series.map((s, i) => {
-            const p = points(s)
-            if (p.length < 2) return null
-            const d = 'M' + p.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join('L')
+            const runs = points(s)
+            if (!runs.length) return null
+            const p = runs[0]
+            const d = runs.map((r) => 'M' + r.map(([x, y]) => x.toFixed(1) + ',' + y.toFixed(1)).join('L')).join('')
             return (
               <g key={s.name}>
-                {s.fill && <path d={`${d}L${p.at(-1)![0].toFixed(1)},${T + ph}L${p[0][0].toFixed(1)},${T + ph}Z`} fill={`url(#${id}-g${i})`} />}
+                {s.fill && runs.length === 1 && <path d={`${d}L${p.at(-1)![0].toFixed(1)},${T + ph}L${p[0][0].toFixed(1)},${T + ph}Z`} fill={`url(#${id}-g${i})`} />}
                 <path d={d} fill="none" stroke={s.color} strokeWidth={s.width ?? 1.7} strokeLinejoin="round" strokeDasharray={s.dashed ? '6 5' : undefined} />
               </g>
             )
