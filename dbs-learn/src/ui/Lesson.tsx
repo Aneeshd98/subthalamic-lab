@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check, CheckCircle2, CircleAlert, ClipboardCheck,
 import { load, store, useLab } from '../app/lab'
 import { lessons, moduleOf, modules, practicalLesson, type Lesson as LessonType, type Tool } from '../course/content'
 import { exercises, grade } from '../course/practicals'
+import { DISORDERS, RHYTHM } from '../sim/model'
 import { AdaptivePanel, BurstPanel, ChronicPanel, DirectionalPanel, RecordingPanel, ReviewPanel, TremorPanel, MovementPanel, SensingPanel, SpectrumPanel, StimPanel } from './panels'
 
 type Pane = 'Guide' | 'Experiment' | 'Checkpoint'
@@ -218,7 +219,9 @@ export function LessonView({ lesson, done, passed, onComplete, onPass }: { lesso
             ))}
         </div>
         {lesson.tools.includes('lead') && (
-          <p className="note">Use the brain model above: switch to Target view to see the contacts inside the STN, and reveal the beta region when you are ready to check.</p>
+          <p className="note">
+            Use the brain model above: switch to Target view to see the contacts inside the {DISORDERS.find((d) => d.id === (lesson.disorder ?? 'pd'))!.target}, and reveal the {RHYTHM[lesson.disorder ?? 'pd'].name} region when you are ready to check.
+          </p>
         )}
         <div className="row">
           <button className="btn" onClick={() => setPane('Checkpoint')}>

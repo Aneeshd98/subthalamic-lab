@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Activity, AudioWaveform, CalendarClock, Compass, Database, Stethoscope, Camera, Gauge, X, Hand, HeartPulse, Minus, Plus, SlidersVertical, Pill, RefreshCw, Sparkles, Timer, UserRound, Waves, Zap } from 'lucide-react'
 import { useLab, useTick } from '../app/lab'
-import { DISORDERS, FS, LANE, RANGE_UV, SEGMENTS, SEGMENT_ANGLE, SIDES, TARGET_OF, type Disorder, type Movement, type Side } from '../sim/model'
+import { DISORDERS, FS, LANE, RANGE_UV, RHYTHM, SEGMENTS, SEGMENT_ANGLE, SIDES, TARGET_OF, type Disorder, type Movement, type Side } from '../sim/model'
 import { rowNamed } from '../dsp/store'
 import { BETA, bandPower, peak, prominent, stimAlias, welch } from '../dsp/spectrum'
 import { analyzeBursts } from '../dsp/bursts'
@@ -1035,8 +1035,8 @@ export function DirectionalPanel() {
               })}
             </div>
             <p className="note">
-              Wedges compare each segment with the average of its own level (dashed circle) over the last {DIRECTIONAL_SECONDS} s, so the heartbeat and far-field activity that all three share cancel. The line is the estimated beta direction
-              {l.revealed ? '; the dashed line is the true one.' : l.exam ? '.' : '. Reveal the β region to check it.'}
+              Wedges compare each segment with the average of its own level (dashed circle) over the last {DIRECTIONAL_SECONDS} s, so the heartbeat and far-field activity that all three share cancel. The line is the estimated {RHYTHM[l.config.disorder].name} direction
+              {l.revealed ? '; the dashed line is the true one.' : l.exam ? '.' : `. Reveal the ${RHYTHM[l.config.disorder].tag} region to check it.`}
               {stimOn ? ' Stimulation is on: its artifact can distort segment recordings, so read direction with stimulation off.' : ''}
             </p>
           </>

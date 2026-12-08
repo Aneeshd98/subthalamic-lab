@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Brain, Crosshair, Eye, EyeOff, Layers, Maximize2, Minimize2, RotateCcw, Tag } from 'lucide-react'
 import { useLab, useTick } from '../app/lab'
-import { FS, LANE, TARGET_OF, laneContact, type Side } from '../sim/model'
+import { FS, LANE, RHYTHM, TARGET_OF, laneContact, type Side } from '../sim/model'
 import { rowNamed } from '../dsp/store'
 import { BrainScene, type CortexMode, type Label, type SliceMode, type ViewPreset } from '../three/BrainScene'
 import { LeadSchematic } from './LeadSchematic'
@@ -93,6 +93,7 @@ export function BrainPanel() {
       stimContact: delivered.stim.on ? delivered.stim.contact : null,
       pulseWidth: delivered.stim.pulseWidth ?? 60,
       target: TARGET_OF[l.config.disorder],
+      rhythm: RHYTHM[l.config.disorder].tag,
       cortex,
       head,
       view,
@@ -169,7 +170,7 @@ export function BrainPanel() {
             <div className="vp-bottom">
               <div className="legend3d">
                 <span>
-                  <i className="sw stn" /> {({ stn: 'STN', gpi: 'GPi', vim: 'VIM' } as const)[TARGET_OF[l.config.disorder]]} · glows with {l.config.disorder === 'pd' ? 'beta' : l.config.disorder === 'tremor' ? 'tremor rhythm' : 'θ/α rhythm'}
+                  <i className="sw stn" /> {({ stn: 'STN', gpi: 'GPi', vim: 'VIM' } as const)[TARGET_OF[l.config.disorder]]} · glows with {RHYTHM[l.config.disorder].name}
                 </span>
                 <span>
                   <i className="sw sense" /> sensing pair
@@ -199,7 +200,7 @@ export function BrainPanel() {
                 </button>
                 {!l.exam && (
                   <button className="chip-btn beta" aria-pressed={l.revealed} onClick={() => l.setRevealed(!l.revealed)}>
-                    {l.revealed ? <EyeOff size={12} /> : <Eye size={12} />} {l.revealed ? 'Hide' : 'Reveal'} β region
+                    {l.revealed ? <EyeOff size={12} /> : <Eye size={12} />} {l.revealed ? 'Hide' : 'Reveal'} {RHYTHM[l.config.disorder].tag} region
                   </button>
                 )}
               </div>

@@ -105,7 +105,7 @@ function useController() {
       const next = seed + 1
       store('seed', next)
       setSeed(next)
-      setNotice('New virtual patient. Their beta region and frequencies differ.')
+      setNotice('New virtual patient. Their rhythm-generating region and frequencies differ.')
     },
     ready,
     paused,

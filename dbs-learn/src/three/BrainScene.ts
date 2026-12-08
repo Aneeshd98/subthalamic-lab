@@ -20,6 +20,8 @@ export interface SceneState {
   stimContact: Record<Side, number> | null
   pulseWidth: number
   target: Target
+  /** Short tag of the rhythm the target region generates, for the edge and direction labels. */
+  rhythm: string
   cortex: CortexMode
   head: boolean
   view: ViewPreset
@@ -686,8 +688,8 @@ export class BrainScene {
         else add('stnv', 'STN', 'nucleus', mirror(nucleus('stn').centre, side), side)
         if (lead) {
           lead.geometry.contacts.forEach((c, i) => add('c' + i, String(i), 'contact', c, side))
-          if (s.revealed) add('edge', 'β edge', 'edge', lead.geometry.edge, side)
-          if (s.revealed && s.lead === 'directional' && lead.arrow.userData.tip) add('dir', 'β direction', 'edge', lead.arrow.userData.tip as Vec3, side)
+          if (s.revealed) add('edge', s.rhythm + ' edge', 'edge', lead.geometry.edge, side)
+          if (s.revealed && s.lead === 'directional' && lead.arrow.userData.tip) add('dir', s.rhythm + ' direction', 'edge', lead.arrow.userData.tip as Vec3, side)
         }
       } else {
         if (s.view !== 'sagittal') {

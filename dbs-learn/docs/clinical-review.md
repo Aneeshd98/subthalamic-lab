@@ -421,7 +421,7 @@ Further reading: [Device profile of the percept PC deep brain stimulation system
 **What it teaches**
 
 - Stimulation near the motor STN suppresses beta power and shortens beta bursts. The effect depends on amplitude and on how close the stimulating contact is to the generator.
-- Adaptive (closed-loop) DBS uses this relationship: it measures beta through a sandwich pair and raises or lowers stimulation according to beta power. This course stops before closed-loop control. The sensing principles here are what it relies on.
+- Adaptive (closed-loop) DBS uses this relationship: it measures beta through a sandwich pair and raises or lowers stimulation according to beta power. The Adaptive DBS module builds such a controller on the sensing principles covered here.
 
 **Prediction:** As you raise the amplitude at contact 1, what will happen to beta in L 0–2?
 
@@ -515,7 +515,8 @@ _Close the loop: let sensed beta decide when to stimulate, and tune the controll
 **What it teaches**
 
 - Adaptive (closed-loop) DBS measures a biomarker and adjusts stimulation in response. Here the biomarker is beta amplitude, sensed through the sandwich pair around the stimulating contact. A single-threshold controller ramps the amplitude up while sensed beta is above a threshold and down while it is below.
-- The aim is similar benefit with less stimulation: fewer side effects and less battery use. Studies have reported clinical benefit with substantially less stimulation than continuous DBS, and sensing-based adaptive DBS has recently entered clinical use. Which biomarker and controller work best for whom is still being researched.
+- The aim is similar benefit with less stimulation: fewer side effects and less battery use. Early short studies reported benefit with substantially less stimulation than continuous DBS.
+- Adaptive DBS is now in clinical use. In February 2025 the US FDA approved a sensing-based adaptive system for Parkinson’s disease on the strength of the ADAPT-PD trial. In that trial, people already doing well on continuous DBS used adaptive DBS at home for months; most met its goal of keeping well-controlled time without troublesome dyskinesia, and safety was acceptable. The approved system adjusts amplitude between clinician-set limits from a beta-range signal, in single- or dual-threshold modes; this lab simulates the single-threshold one. Energy savings in that trial were modest (about 15% with a single threshold), and which biomarker and controller work best for whom is still being researched.
 
 **Prediction:** Compared with continuous stimulation at the maximum amplitude, how much energy will adaptive DBS deliver?
 
@@ -533,7 +534,7 @@ Shown afterwards: Adaptive DBS delivers less: it stimulates hard only while beta
 
 Feedback when correct: If sensed beta is always above threshold, the controller ramps up and stays at its maximum, which is continuous DBS with extra steps.
 
-Further reading: [Adaptive deep brain stimulation in advanced Parkinson disease](https://pubmed.ncbi.nlm.nih.gov/?term=Adaptive%20deep%20brain%20stimulation%20in%20advanced%20Parkinson%20disease); [The modulatory effect of adaptive deep brain stimulation on beta bursts in Parkinson's disease](https://pubmed.ncbi.nlm.nih.gov/?term=The%20modulatory%20effect%20of%20adaptive%20deep%20brain%20stimulation%20on%20beta%20bursts%20in%20Parkinson's%20disease); [Toward Electrophysiology-Based Intelligent Adaptive Deep Brain Stimulation for Movement Disorders](https://pubmed.ncbi.nlm.nih.gov/?term=Toward%20Electrophysiology-Based%20Intelligent%20Adaptive%20Deep%20Brain%20Stimulation%20for%20Movement%20Disorders)
+Further reading: [Long-Term Personalized Adaptive Deep Brain Stimulation in Parkinson Disease: A Nonrandomized Clinical Trial](https://pubmed.ncbi.nlm.nih.gov/?term=Long-Term%20Personalized%20Adaptive%20Deep%20Brain%20Stimulation%20in%20Parkinson%20Disease%3A%20A%20Nonrandomized%20Clinical%20Trial); [Adaptive deep brain stimulation in advanced Parkinson disease](https://pubmed.ncbi.nlm.nih.gov/?term=Adaptive%20deep%20brain%20stimulation%20in%20advanced%20Parkinson%20disease); [The modulatory effect of adaptive deep brain stimulation on beta bursts in Parkinson's disease](https://pubmed.ncbi.nlm.nih.gov/?term=The%20modulatory%20effect%20of%20adaptive%20deep%20brain%20stimulation%20on%20beta%20bursts%20in%20Parkinson's%20disease); [Toward Electrophysiology-Based Intelligent Adaptive Deep Brain Stimulation for Movement Disorders](https://pubmed.ncbi.nlm.nih.gov/?term=Toward%20Electrophysiology-Based%20Intelligent%20Adaptive%20Deep%20Brain%20Stimulation%20for%20Movement%20Disorders)
 
 - [ ] Accurate  - [ ] Needs change: …
 

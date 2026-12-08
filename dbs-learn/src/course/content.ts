@@ -61,6 +61,7 @@ const read = {
   tremor: pubmed('Essential tremor: local field potentials in the thalamus'),
   rassoulou: pubmed("Exploring the electrophysiology of Parkinson's disease with magnetoencephalography and deep brain recordings"),
   tinkhauser: pubmed('Directional local field potentials: A tool to optimize deep brain stimulation'),
+  adaptPd: pubmed('Long-Term Personalized Adaptive Deep Brain Stimulation in Parkinson Disease: A Nonrandomized Clinical Trial'),
 }
 
 export const modules: CourseModule[] = [
@@ -549,7 +550,7 @@ export const modules: CourseModule[] = [
         intro: 'Effective stimulation near the beta generator reduces beta, the signal adaptive DBS uses.',
         explain: [
           'Stimulation near the motor STN suppresses beta power and shortens beta bursts. The effect depends on amplitude and on how close the stimulating contact is to the generator.',
-          'Adaptive (closed-loop) DBS uses this relationship: it measures beta through a sandwich pair and raises or lowers stimulation according to beta power. This course stops before closed-loop control. The sensing principles here are what it relies on.',
+          'Adaptive (closed-loop) DBS uses this relationship: it measures beta through a sandwich pair and raises or lowers stimulation according to beta power. The Adaptive DBS module builds such a controller on the sensing principles covered here.',
         ],
         steps: [
           'Select L 0–2 with stimulation off and note its beta power.',
@@ -655,7 +656,8 @@ export const modules: CourseModule[] = [
         intro: 'Instead of stimulating all the time, let the patient’s own beta decide when stimulation is needed.',
         explain: [
           'Adaptive (closed-loop) DBS measures a biomarker and adjusts stimulation in response. Here the biomarker is beta amplitude, sensed through the sandwich pair around the stimulating contact. A single-threshold controller ramps the amplitude up while sensed beta is above a threshold and down while it is below.',
-          'The aim is similar benefit with less stimulation: fewer side effects and less battery use. Studies have reported clinical benefit with substantially less stimulation than continuous DBS, and sensing-based adaptive DBS has recently entered clinical use. Which biomarker and controller work best for whom is still being researched.',
+          'The aim is similar benefit with less stimulation: fewer side effects and less battery use. Early short studies reported benefit with substantially less stimulation than continuous DBS.',
+          'Adaptive DBS is now in clinical use. In February 2025 the US FDA approved a sensing-based adaptive system for Parkinson’s disease on the strength of the ADAPT-PD trial. In that trial, people already doing well on continuous DBS used adaptive DBS at home for months; most met its goal of keeping well-controlled time without troublesome dyskinesia, and safety was acceptable. The approved system adjusts amplitude between clinician-set limits from a beta-range signal, in single- or dual-threshold modes; this lab simulates the single-threshold one. Energy savings in that trial were modest (about 15% with a single threshold), and which biomarker and controller work best for whom is still being researched.',
         ],
         steps: [
           'Keep medication OFF and the patient at rest. Select L 0–2 and choose Capture OFF in the spectrum panel.',
@@ -687,7 +689,7 @@ export const modules: CourseModule[] = [
         ],
         feedback: 'If sensed beta is always above threshold, the controller ramps up and stays at its maximum, which is continuous DBS with extra steps.',
         hint: 'Compare the estimate with the threshold at every moment. Which way does the amplitude ramp?',
-        sources: [read.little, read.burstsAdbs, read.neumann],
+        sources: [read.adaptPd, read.little, read.burstsAdbs, read.neumann],
       },
       {
         id: 'tune-adaptive',

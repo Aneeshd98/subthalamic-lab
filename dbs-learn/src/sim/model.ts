@@ -49,6 +49,12 @@ export const DISORDERS: { id: Disorder; label: string; target: string }[] = [
   { id: 'dystonia', label: 'Dystonia', target: 'GPi' },
   { id: 'tremor', label: 'Essential tremor', target: 'VIM' },
 ]
+/** The rhythm each condition's simulated recording is built around: a short tag for labels, and a name for prose. */
+export const RHYTHM: Record<Disorder, { tag: string; name: string }> = {
+  pd: { tag: 'β', name: 'beta' },
+  dystonia: { tag: 'θ/α', name: 'θ/α rhythm' },
+  tremor: { tag: 'tremor-band', name: 'tremor rhythm' },
+}
 export interface StimSettings {
   on: boolean
   contact: Record<Side, number>
