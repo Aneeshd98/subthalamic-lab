@@ -48,6 +48,9 @@ function RevealButton() {
 const bandsFor = (seizures: [number, number][], end: number, label = true) =>
   seizures.map(([a, b], i) => ({ from: (a - end) / FS, to: (b - end) / FS, color: SEIZURE_BAND, label: label && i === seizures.length - 1 ? 'true seizure' : undefined, labelColor: 'var(--beta)' }))
 
+/** The feature's name inside a sentence: lower case, but the unit keeps its capital. */
+const featurePhrase = (f: Feature) => (f === 'band' ? '3–9 Hz amplitude' : 'line length')
+
 export function SeizurePanel() {
   const l = useLab()
   useTick(l.signals, 1000)
@@ -68,12 +71,16 @@ export function SeizurePanel() {
   }
   const rms = epilepsy && span >= 4 * FS ? measure(row) : []
   const rmsOther = epilepsy && span >= 4 * FS && other ? measure(other) : []
-  const typical = median(rms)
-  // The dominant frequency only means something while the rhythm stands out from the background.
+  const typical = median(rms),
+    typicalOther = median(rmsOther)
+  // The dominant frequency only means something while the rhythm stands out from the background. It is read
+  // from whichever lead stands out more, so a seizure that starts on the other side is not missed.
   const dominant = rms.map((v, k) => {
     const t = from + FS + k * step
-    if (!(v > 2.5 * typical) || t - 2 * FS < l.signals.start) return NaN
-    return peak(welch(l.signals.range(t - 2 * FS, t, row), 256), 2, 30).hz
+    const mine = v / typical,
+      theirs = other && rmsOther.length ? rmsOther[k] / typicalOther : 0
+    if (!(Math.max(mine, theirs) > 2.5) || t - 2 * FS < l.signals.start) return NaN
+    return peak(welch(l.signals.range(t - 2 * FS, t, theirs > mine ? other! : row), 256), 2, 30).hz
   })
   const seizures = epilepsy ? trueSeizures(l.signals, from, end) : []
   const log = epilepsy && l.revealed ? trueSeizures(l.signals, l.signals.start, end) : []
@@ -108,7 +115,7 @@ export function SeizurePanel() {
                 unit="s"
               />
               <Chart
-                series={[{ name: `${row.name} dominant frequency`, y: dominant, color: color.beta, width: 2.2 }]}
+                series={[{ name: 'dominant frequency, stronger lead', y: dominant, color: color.beta, width: 2.2 }]}
                 x0={x0}
                 x1={0}
                 yRange={[0, 30]}
@@ -139,7 +146,7 @@ export function SeizurePanel() {
             </ol>
           )}
           <p className="note">
-            Amplitude of the analysed pair (click a trace to change it) and the same pair on the other lead. The frequency line appears only while the rhythm stands well above the background. Seizures here come every minute or so; real seizures are usually days or weeks apart.
+            Amplitude of the analysed pair (click a trace to change it) and the same pair on the other lead. The frequency line follows whichever lead stands out more, and appears only while the rhythm is well above the background. Seizures here come every minute or so; real seizures are usually days or weeks apart.
           </p>
         </div>
       </NeedsEpilepsy>
@@ -197,7 +204,7 @@ export function DetectorPanel() {
             </label>
             <div className="seg" role="group" aria-label="Detector feature">
               {(['linelength', 'band'] as Feature[]).map((f) => (
-                <button key={f} aria-pressed={d.feature === f} onClick={() => f !== d.feature && set({ feature: f, threshold: THRESHOLD[f].start }, 'Detector feature: ' + FEATURE_NAME[f].toLowerCase())}>
+                <button key={f} aria-pressed={d.feature === f} onClick={() => f !== d.feature && set({ feature: f, threshold: THRESHOLD[f].start }, 'Detector feature: ' + featurePhrase(f))}>
                   {FEATURE_NAME[f]}
                 </button>
               ))}
@@ -315,10 +322,13 @@ export function ResponsivePanel() {
     if (v && !(l.signals.at(i - 1, lane) > 0)) bursts++
   }
   const seizures = l.config.disorder === 'epilepsy' ? trueSeizures(l.signals, end - longSpan, end) : []
+  // Seizures that began and ended with responsive stimulation already on.
+  const onFor = l.signals.settledFor(end, (c) => c.responsive.on)
+  const missedSinceOn = seizures.filter(([a, b]) => b < end && a >= end - onFor).length
   const ended = seizures.filter(([a, b]) => b < end && b - a < 13.5 * FS).length
   return (
     <div className="tool">
-      <ToolHead icon={<Zap size={15} />} tone="stim" title={`Responsive stimulation · ${rowOf(d).name} lead`}>
+      <ToolHead icon={<Zap size={15} />} tone="stim" title={`Responsive stimulation · ${d.side === 'L' ? 'left' : 'right'} lead`}>
         {l.config.disorder === 'epilepsy' && <RevealButton />}
       </ToolHead>
       <NeedsEpilepsy>
@@ -380,7 +390,14 @@ export function ResponsivePanel() {
               <small>Time stimulating</small>
               <b>
                 {longSpan ? ((100 * on) / longSpan).toFixed(1) : '—'}
-                <em>% · scheduled ANT ≈ {(100 * ANT_DUTY).toFixed(0)}%</em>
+                <em>%</em>
+              </b>
+            </div>
+            <div className="metric">
+              <small>Scheduled ANT, for comparison</small>
+              <b>
+                {(100 * ANT_DUTY).toFixed(0)}
+                <em>%</em>
               </b>
             </div>
             {l.revealed && (
@@ -393,8 +410,13 @@ export function ResponsivePanel() {
               </div>
             )}
           </div>
+          {r.on && bursts === 0 && missedSinceOn > 0 && (
+            <p className="note warn">
+              No burst during {missedSinceOn === 1 ? 'the last seizure' : `the last ${missedSinceOn} seizures`}: the detector did not fire. It may be on the wrong side or pair, or set too high. Tune it in the Seizure detector lesson.
+            </p>
+          )}
           <p className="note">
-            Each detection by the detector ({rowOf(d).name}, {FEATURE_NAME[d.feature].toLowerCase()} above {d.threshold} {FEATURE_UNIT[d.feature]} for {d.persistence} s) triggers a burst at {l.config.stim.frequency} Hz on that lead, then the input is blanked for half a second; up to five bursts per episode. Tune the detector in the Seizure detector lesson. A burst sometimes ends a seizure early here, depending on the patient; in people, most benefit builds over months.
+            Each detection by the detector ({rowOf(d).name}, {featurePhrase(d.feature)} above {d.threshold} {FEATURE_UNIT[d.feature]} for {d.persistence} s) triggers a burst at {l.config.stim.frequency} Hz on that lead, then the input is blanked for half a second; up to five bursts per episode. Tune the detector in the Seizure detector lesson. A burst sometimes ends a seizure early here, depending on the patient; in people, most benefit builds over months.
           </p>
         </div>
       </NeedsEpilepsy>

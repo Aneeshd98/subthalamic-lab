@@ -46,6 +46,7 @@ function useDark() {
 
 export function SpectrogramStrip() {
   const l = useLab()
+  const epilepsy = l.config.disorder === 'epilepsy'
   useTick(l.signals, 500)
   const [open, setOpen] = useState(() => load('spectrogram', true))
   const [hover, setHover] = useState<{ left: number; top: number; text: string } | null>(null)
@@ -115,7 +116,8 @@ export function SpectrogramStrip() {
 
   // A summary for screen readers: power at the beta peak in the last 5 s, relative to its usual level in this window.
   let summary = 'Collecting data.'
-  if (sg) {
+  if (sg && epilepsy) summary = 'Seizures appear as a band of power that starts high and fast, then slides down in frequency.'
+  else if (sg) {
     const spectrum = welch(x),
       p = peak(spectrum, BETA[0], BETA[1])
     if (!prominent(spectrum, p, BETA[0], BETA[1])) summary = 'No clear beta peak in this window.'
@@ -194,16 +196,18 @@ export function SpectrogramStrip() {
             <span className="spectro-wait">Collecting…</span>
           )}
           <svg className="spectro-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {BETA.map((f) => (
+            {(epilepsy ? [] : BETA).map((f) => (
               <line key={f} x1={0} x2={100} y1={freqY(f)} y2={freqY(f)} className="spectro-beta" vectorEffect="non-scaling-stroke" />
             ))}
             {events.map((m) => (
               <line key={m.sample} x1={pct(m.sample)} x2={pct(m.sample)} y1={0} y2={100} className="spectro-event" vectorEffect="non-scaling-stroke" />
             ))}
           </svg>
-          <span className="spectro-band" style={{ top: freqY(BETA[1]) + '%' }}>
-            β
-          </span>
+          {!epilepsy && (
+            <span className="spectro-band" style={{ top: freqY(BETA[1]) + '%' }}>
+              β
+            </span>
+          )}
           {labelled.map(({ m, at, before }) => (
             // A recent event sits near the right edge: its label goes to the left of the line so it stays in the plot.
             <span key={m.sample} className={'spectro-label' + (before ? ' before' : '')} style={before ? { right: 100 - at + '%' } : { left: at + '%' }} title={m.label}>

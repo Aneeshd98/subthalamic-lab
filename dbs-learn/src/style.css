@@ -2449,3 +2449,6 @@ select:disabled {
   display: grid;
   gap: 4px;
 }
+.note.warn {
+  color: var(--warn);
+}

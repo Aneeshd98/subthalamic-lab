@@ -20,6 +20,9 @@ export interface DetectorSettings {
   b: number
 }
 export const FEATURE_UNIT: Record<Feature, string> = { linelength: 'µV/s', band: 'µV' }
+/** The band-amplitude feature's pass band (Hz): the evolving ictal rhythm, below most chewing artefact. */
+export const SEIZURE_BAND = [3, 9] as const
+
 export const FEATURE_NAME: Record<Feature, string> = { linelength: 'Line length', band: '3–9 Hz amplitude' }
 /** The feature must fall below this fraction of the threshold for `RELEASE_S` to end an episode. */
 export const HYSTERESIS = 0.8
@@ -75,8 +78,8 @@ export class OnlineDetector {
   constructor(settings: DetectorSettings, private fs = 250) {
     this.settings = { ...settings }
     this.ring = new Float64Array(Math.max(1, Math.round(settings.window * fs)))
-    this.hp = Biquad.highpass(3, fs)
-    this.lp = Biquad.lowpass(9, fs)
+    this.hp = Biquad.highpass(SEIZURE_BAND[0], fs)
+    this.lp = Biquad.lowpass(SEIZURE_BAND[1], fs)
   }
 
   /** Feed one sample; returns true on the sample where a detection fires. While `blank`, the input is ignored. */

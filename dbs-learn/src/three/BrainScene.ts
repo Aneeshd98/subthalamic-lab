@@ -864,10 +864,12 @@ export class BrainScene {
       if (!l.el) continue
       const p = l.world.clone().project(this.camera)
       const behind = l.world.clone().sub(this.camera.position).dot(camDir) < 0
-      const x = (p.x * 0.5 + 0.5) * w
+      let x = (p.x * 0.5 + 0.5) * w
       let y = (0.5 - p.y * 0.5) * h
       const width = l.el.offsetWidth || 60,
         height = l.el.offsetHeight || 24
+      // A name whose anchor is near the right edge is pulled in so it is not cut off.
+      if (l.kind !== 'contact' && x <= w - 40 && x + width > w - 4) x = Math.max(4, w - width - 4)
       // Contact numbers sit beside their contact; other labels step down past earlier ones,
       // using their measured size, and are left out if there is still no room.
       let crowded = false

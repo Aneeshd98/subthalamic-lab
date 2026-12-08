@@ -10,6 +10,8 @@ import { CASES, passedAssessment } from '../course/assessment'
 import { applyProgress, exportProgress, validate } from '../app/progress'
 import { Traces } from './Traces'
 
+const EPILEPSY_VIEW = { scale: 50, seconds: 10 }
+
 const route = () => window.location.hash.replace(/^#\/?/, '').split('/')
 const moduleIcon: Record<ModuleId, typeof Zap> = { sensing: Cable, beta: AudioWaveform, bursts: Waves, stim: Zap, programming: SlidersVertical, adaptive: Gauge, beyond: Globe2, epilepsy: Radar }
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -251,6 +253,23 @@ function Workspace() {
     // Only on entering a lesson or when a new patient starts: the learner may change the condition afterwards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, lesson.id, lesson.disorder, l.subject])
+  // Seizures are tens of microvolts and evolve over many seconds: give them a scale and window that show it,
+  // and restore the course defaults on leaving.
+  const shownFor = useRef(l.config.disorder)
+  useEffect(() => {
+    const was = shownFor.current,
+      now = l.config.disorder
+    shownFor.current = now
+    if (now === was) return
+    if (now === 'epilepsy') {
+      l.setScale(EPILEPSY_VIEW.scale)
+      l.setSeconds(EPILEPSY_VIEW.seconds)
+    } else if (was === 'epilepsy') {
+      l.setScale(5)
+      l.setSeconds(4)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l.config.disorder])
   useEffect(() => {
     document.title = (page === 'map' ? 'Course map' : page === 'lab' ? 'Free lab' : page === 'assess' ? 'Patient assessment' : lesson.title) + ' · Subthalamic Lab'
   }, [page, lesson])

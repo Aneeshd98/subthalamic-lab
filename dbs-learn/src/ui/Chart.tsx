@@ -16,6 +16,9 @@ export interface Band {
   labelColor?: string
 }
 
+/** Approximate width of a 10.5 px monospace label, for keeping it inside the plot. */
+const monoWidth = (text: string) => text.length * 6.4
+
 const niceStep = (span: number, target: number) => {
   const raw = span / target,
     mag = 10 ** Math.floor(Math.log10(raw))
@@ -188,7 +191,7 @@ export function Chart({
           <g key={i}>
             <rect x={Math.max(L, X(b.from))} y={T} width={Math.max(1, Math.min(L + pw, X(b.to)) - Math.max(L, X(b.from)))} height={ph} fill={b.color} />
             {b.label && (
-              <text className="band-label" x={Math.max(L, X(b.from)) + 6} y={T + ph - 7} fill={b.labelColor ?? 'currentColor'}>
+              <text className="band-label" x={Math.min(Math.max(L, X(b.from)) + 6, L + pw - 4 - monoWidth(b.label))} y={T + ph - 7} fill={b.labelColor ?? 'currentColor'}>
                 {b.label}
               </text>
             )}
@@ -218,7 +221,8 @@ export function Chart({
           <g key={i}>
             <line className="vline" x1={X(v.at)} x2={X(v.at)} y1={T} y2={T + ph} />
             {v.label && (
-              <text className="vline-label" x={X(v.at) + 5} y={T + 12}>
+              // Near the right edge the label goes to the left of its line, so it stays inside the plot.
+              <text className="vline-label" {...(X(v.at) + 5 + monoWidth(v.label) > L + pw ? { x: X(v.at) - 5, textAnchor: 'end' } : { x: X(v.at) + 5 })} y={T + 12}>
                 {v.label}
               </text>
             )}

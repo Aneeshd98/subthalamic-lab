@@ -12,6 +12,7 @@ import { TEST_MAX, response } from '../sim/field'
 import { SLEEP, chronicDay, summarise } from '../sim/chronic'
 import { ADAPTIVE_BETA, ADAPTIVE_ENERGY, betaPower, captureBursts, meanDelivered } from '../course/practicals'
 import { Chart } from './Chart'
+import { SEIZURE_BAND } from '../dsp/seizure'
 
 export const TRIALS = 12
 const color = { beta: 'var(--beta)', sense: 'var(--sense)', primary: 'var(--primary)', stim: 'var(--stim)', muted: 'var(--muted)' }
@@ -207,12 +208,13 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
   const isArtifact = (hz: number) => stim.on && stim.amplitude > 0 && stimAlias(hz, stim.frequency, saturated ? 12 : 2)
   const pArtifact = p.local && isArtifact(p.hz)
   const markers = []
-  if (ready && p.local) markers.push(pArtifact ? { x: p.hz, y: p.value, label: `stim artifact ${p.hz.toFixed(1)} Hz`, color: color.stim } : { x: p.hz, y: p.value, label: `β peak ${p.hz.toFixed(1)} Hz`, color: color.beta })
+  const epilepsy = l.config.disorder === 'epilepsy'
+  if (ready && p.local && !epilepsy) markers.push(pArtifact ? { x: p.hz, y: p.value, label: `stim artifact ${p.hz.toFixed(1)} Hz`, color: color.stim } : { x: p.hz, y: p.value, label: `β peak ${p.hz.toFixed(1)} Hz`, color: color.beta })
   if (ready && max > 60 && alias.local) markers.push({ x: alias.hz, y: alias.value, label: `${alias.hz.toFixed(1)} Hz`, color: color.stim })
   const disorder = l.config.disorder
   const lowRaw = peak(sp, 3, 12)
   const low = { ...lowRaw, local: prominent(sp, lowRaw, 3, 12) }
-  if (ready && disorder !== 'pd' && low.local) markers.push({ x: low.hz, y: low.value, label: `${disorder === 'tremor' ? 'tremor' : 'θ/α'} ${low.hz.toFixed(1)} Hz`, color: color.sense })
+  if (ready && disorder !== 'pd' && low.local) markers.push({ x: low.hz, y: low.value, label: `${disorder === 'tremor' ? 'tremor' : disorder === 'epilepsy' ? 'peak' : 'θ/α'} ${low.hz.toFixed(1)} Hz`, color: color.sense })
   const gammaRaw = peak(sp, 55, 95)
   if (ready && max > 60 && prominent(sp, gammaRaw, 40, 100, 4))
     markers.push(isArtifact(gammaRaw.hz) ? { x: gammaRaw.hz, y: gammaRaw.value, label: `stim artifact ${gammaRaw.hz.toFixed(1)} Hz`, color: color.stim } : { x: gammaRaw.hz, y: gammaRaw.value, label: `γ ${gammaRaw.hz.toFixed(1)} Hz`, color: color.primary })
@@ -239,7 +241,11 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
               x0={sp.freqs[1]}
               x1={sp.freqs[last - 1]}
               log
-              bands={[{ from: BETA[0], to: BETA[1], color: 'color-mix(in srgb, var(--beta) 10%, transparent)', label: 'β 13–35 Hz', labelColor: 'var(--beta)' }]}
+              bands={[
+                epilepsy
+                  ? { from: SEIZURE_BAND[0], to: SEIZURE_BAND[1], color: 'color-mix(in srgb, var(--warn) 12%, transparent)', label: 'detector band 3–9 Hz', labelColor: 'var(--warn)' }
+                  : { from: BETA[0], to: BETA[1], color: 'color-mix(in srgb, var(--beta) 10%, transparent)', label: 'β 13–35 Hz', labelColor: 'var(--beta)' },
+              ]}
               markers={markers}
               xLabel="Frequency (Hz)"
               yLabel="Power spectral density (µV²/Hz)"
@@ -254,20 +260,32 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
                   </b>
                 </div>
               )}
-              <div className="metric beta">
-                <small>Beta peak</small>
-                <b>
-                  {p.local && !pArtifact ? p.hz.toFixed(1) : '—'}
-                  <em>{pArtifact ? 'stim artifact' : p.local ? 'Hz' : 'no clear peak'}</em>
-                </b>
-              </div>
-              <div className="metric beta">
-                <small>Beta power 13–35 Hz</small>
-                <b>
-                  {bandPower(sp, BETA[0], BETA[1]).toFixed(3)}
-                  <em>µV²</em>
-                </b>
-              </div>
+              {epilepsy ? (
+                <div className="metric">
+                  <small>Power 3–9 Hz</small>
+                  <b>
+                    {bandPower(sp, SEIZURE_BAND[0], SEIZURE_BAND[1]).toFixed(2)}
+                    <em>µV²</em>
+                  </b>
+                </div>
+              ) : (
+                <>
+                  <div className="metric beta">
+                    <small>Beta peak</small>
+                    <b>
+                      {p.local && !pArtifact ? p.hz.toFixed(1) : '—'}
+                      <em>{pArtifact ? 'stim artifact' : p.local ? 'Hz' : 'no clear peak'}</em>
+                    </b>
+                  </div>
+                  <div className="metric beta">
+                    <small>Beta power 13–35 Hz</small>
+                    <b>
+                      {bandPower(sp, BETA[0], BETA[1]).toFixed(3)}
+                      <em>µV²</em>
+                    </b>
+                  </div>
+                </>
+              )}
               {max > 60 && (
                 <div className="metric stim">
                   <small>Peak 90–125 Hz</small>
@@ -283,34 +301,36 @@ export function SpectrumPanel({ upTo = 60 }: { upTo?: number }) {
         ) : (
           <p className="note">Collecting samples…</p>
         )}
-        <div className="captures">
-          <button className="btn" onClick={() => l.capture('off')}>
-            <Camera size={14} /> Capture OFF
-          </button>
-          <button className="btn" onClick={() => l.capture('on')}>
-            <Camera size={14} /> Capture ON
-          </button>
-          <span className={'capture' + (off ? ' has' : '')}>
-            OFF{' '}
-            {off ? (
-              <>
-                · {off.row} · <b>{off.power.toFixed(3)} µV²</b>
-              </>
-            ) : (
-              '· not captured'
-            )}
-          </span>
-          <span className={'capture' + (on ? ' has' : '')}>
-            ON{' '}
-            {on ? (
-              <>
-                · {on.row} · <b>{on.power.toFixed(3)} µV²</b>
-              </>
-            ) : (
-              '· not captured'
-            )}
-          </span>
-        </div>
+        {!epilepsy && (
+          <div className="captures">
+            <button className="btn" onClick={() => l.capture('off')}>
+              <Camera size={14} /> Capture OFF
+            </button>
+            <button className="btn" onClick={() => l.capture('on')}>
+              <Camera size={14} /> Capture ON
+            </button>
+            <span className={'capture' + (off ? ' has' : '')}>
+              OFF{' '}
+              {off ? (
+                <>
+                  · {off.row} · <b>{off.power.toFixed(3)} µV²</b>
+                </>
+              ) : (
+                '· not captured'
+              )}
+            </span>
+            <span className={'capture' + (on ? ' has' : '')}>
+              ON{' '}
+              {on ? (
+                <>
+                  · {on.row} · <b>{on.power.toFixed(3)} µV²</b>
+                </>
+              ) : (
+                '· not captured'
+              )}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

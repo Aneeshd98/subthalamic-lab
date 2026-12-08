@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Activity, Pause, Play, Snowflake } from 'lucide-react'
 import { useLab, useTick } from '../app/lab'
-import { FS, LANE, RANGE_UV } from '../sim/model'
+import { DISORDERS, FS, LANE, RANGE_UV } from '../sim/model'
 import { MONTAGES, rowsFor, type Montage } from '../dsp/store'
 import { SpectrogramStrip } from './Spectrogram'
 
@@ -211,7 +211,7 @@ export function Traces() {
             <Activity size={17} />
           </span>
           <h2>LFP monitor</h2>
-          <span className="tag">Simulated STN LFP</span>
+          <span className="tag">Simulated {DISORDERS.find((d) => d.id === l.config.disorder)?.target ?? 'STN'} LFP</span>
         </div>
         <span className={'pill ' + (status === 'Live' ? 'live' : '')}>
           <i />
