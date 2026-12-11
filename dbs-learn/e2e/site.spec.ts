@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { lessons, modules } from '../src/course/content'
+import { encode } from '../src/app/progressCode'
+import { CODE_FORMAT } from '../src/app/progress'
 
 // The assembled site: the Field & Fiber landing page, with Subthalamic Lab at /subthalamic/.
 const SITE = 'http://127.0.0.1:4194/'
@@ -93,4 +96,40 @@ test('links to the landing page and the lab both carry the social preview image'
   const img = await request.get(SITE + 'og.png')
   expect(img.status()).toBe(200)
   expect(img.headers()['content-type']).toContain('image/png')
+})
+
+// The page that answers at the course's old address (published from legacy-redirect/ to the
+// aneeshd98.github.io site), loaded under that address so it sees the progress saved there.
+const OLD = 'https://aneeshd98.github.io/subthalamic-lab/'
+const NEW = 'https://fieldandfiber.aneeshdeshpande.dev/'
+const legacy = readFileSync(new URL('../../legacy-redirect/404.html', import.meta.url), 'utf8')
+
+test('the old address shows saved progress as a code instead of forwarding it away', async ({ page }) => {
+  await page.route('https://aneeshd98.github.io/**', (r) =>
+    r.fulfill({ status: 404, contentType: 'text/html', body: r.request().url().endsWith('/setup') ? '<p>setup</p>' : legacy }),
+  )
+  await page.route(NEW + '**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>new site</p>' }))
+  await page.goto(OLD)
+  await page.waitForURL(NEW + '#/')
+  // A learner with progress at the old address (seeded from a page there that does not forward).
+  await page.goto('https://aneeshd98.github.io/setup')
+  const done = [lessons[0].id, lessons[4].id, lessons[24].id]
+  const passed = [modules[0].id, modules[7].id]
+  await page.evaluate(([d, p]) => {
+    localStorage.setItem('dbs-learn.done', JSON.stringify(d))
+    localStorage.setItem('dbs-learn.passed', JSON.stringify(p))
+  }, [done, passed])
+  await page.goto(OLD + '#/lesson/' + lessons[5].id)
+  await expect(page.getByRole('heading', { name: 'Your Subthalamic Lab progress is saved here' })).toBeVisible()
+  await expect(page.getByText(`3 of ${lessons.length} lessons complete, 2 of ${modules.length} practicals passed`)).toBeVisible()
+  const code = encode(CODE_FORMAT, [...done.map((id) => 'l:' + id), ...passed.map((id) => 'p:' + id)])
+  await expect(page.getByLabel('Your progress code')).toHaveText(code)
+  await page.waitForTimeout(500)
+  expect(page.url()).toBe(OLD + '#/lesson/' + lessons[5].id)
+  const href = (await page.getByRole('link', { name: 'Continue to Subthalamic Lab' }).getAttribute('href'))!
+  expect(href.startsWith(NEW + 'subthalamic/#carry=')).toBe(true)
+  // Followed in a browser that can keep it, the link brings the progress along too.
+  await page.goto(href.replace(NEW, SITE))
+  await page.waitForURL(SITE + 'subthalamic/#/lesson/' + lessons[5].id)
+  expect(await page.evaluate(() => localStorage.getItem('dbs-learn.done'))).toBe(JSON.stringify(done))
 })

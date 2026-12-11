@@ -14,6 +14,13 @@
   h1 { font-size: 1.4rem; margin: 0 0 .6rem; }
   p { margin: 0 0 .8rem; color: var(--muted); }
   a { color: var(--link); }
+  .code { display: block; margin: 1rem 0 .4rem; font: 600 1.7rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .06em; color: var(--fg); user-select: all; }
+  .steps { margin: .4rem 0 1rem; padding-left: 1.2rem; color: var(--muted); }
+  .steps li { margin: .25rem 0; }
+  .go { display: inline-block; margin-top: .4rem; padding: .6rem 1rem; border-radius: 10px; background: var(--link); color: #fff;
+    text-decoration: none; font-weight: 600; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body data-legacy-redirect>
@@ -21,6 +28,16 @@
   <h1 id="title">Taking you to Field &amp; Fiber…</h1>
   <p id="detail">Subthalamic Lab is now part of Field &amp; Fiber, at
     <a id="link" href="https://fieldandfiber.aneeshdeshpande.dev/">fieldandfiber.aneeshdeshpande.dev</a>.</p>
+  <section id="saved" hidden aria-labelledby="title">
+    <p id="summary"></p>
+    <output id="code" class="code" aria-label="Your progress code"></output>
+    <ol class="steps">
+      <li>Write this code down or take a screenshot.</li>
+      <li>Open the course, go to <b>Course map</b>, and type the code under <b>Progress code</b>, then press <b>Restore</b>.</li>
+      <li>If your browser forgets your progress again (for example on a work network that opens sites in an isolated browser), type the code in again, or come back to this page to see it.</li>
+    </ol>
+    <a id="go" class="go" href="https://fieldandfiber.aneeshdeshpande.dev/subthalamic/">Continue to Subthalamic Lab</a>
+  </section>
 </main>
 <script>
 // GitHub Pages serves this page for any address on this site that has nothing else at it,
@@ -38,6 +55,27 @@
   var title = document.getElementById('title')
   var detail = document.getElementById('detail')
   var link = document.getElementById('link')
+
+  // Progress code, as dbs-learn/src/app/progressCode.ts makes it with the course's CODE_FORMAT
+  // (dbs-learn/src/app/progress.ts, version 1). Keep the order and the arithmetic in step with those.
+  var ORDER = ["l:lead-anatomy", "l:bipolar-sensing", "l:find-beta-contacts", "l:directional-sensing", "l:read-spectrum", "l:levodopa-beta", "l:real-levodopa", "l:gamma-dyskinesia", "l:daily-beta", "l:beta-bursts", "l:movement-erd", "l:stim-artifact", "l:sandwich", "l:stim-beta", "l:monopolar-review", "l:field-shaping", "l:close-the-loop", "l:tune-adaptive", "l:dystonia-gpi", "l:tremor-vim", "l:focused-ultrasound", "l:epilepsy-leads", "l:seizure-signals", "l:seizure-detector", "l:responsive-stim", "p:sensing", "p:beta", "p:bursts", "p:stim", "p:programming", "p:adaptive", "p:beyond", "p:epilepsy"]
+  var ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+  function read(key) {
+    try { var v = JSON.parse(localStorage.getItem('dbs-learn.' + key) || 'null'); return Array.isArray(v) ? v : [] } catch (e) { return [] }
+  }
+  function progressCode(finished) {
+    var values = [ALPHABET.indexOf('1')]
+    for (var i = 0; i < ORDER.length; i += 5) {
+      var v = 0
+      for (var b = 0; b < 5; b++) if (finished.indexOf(ORDER[i + b]) > -1) v |= 1 << b
+      values.push(v)
+    }
+    var sum = 0
+    values.forEach(function (x, j) { sum += x * (2 * j + 1) })
+    values.push(sum % 32)
+    var chars = values.map(function (x) { return ALPHABET[x] }).join('')
+    return 'SL-' + chars.match(/.{1,4}/g).join('-')
+  }
 
   function progress() {
     var p = {}, any = false
@@ -85,6 +123,25 @@
     setTimeout(tryNew, 20000)
   }
 
+  // With progress saved here, stop and show its code rather than forwarding at once: on networks
+  // that open the new address in an isolated browser, progress carried in the link can be lost,
+  // and that browser forgets everything at the end of each session. The code can always be typed in.
+  var done = read('done').filter(function (id) { return ORDER.indexOf('l:' + id) > -1 })
+  var passed = read('passed').filter(function (id) { return ORDER.indexOf('p:' + id) > -1 })
+  var carry = progress()
+  if (carry && (done.length || passed.length)) {
+    var lessons = ORDER.filter(function (id) { return id.indexOf('l:') === 0 }).length
+    var practicals = ORDER.length - lessons
+    title.textContent = 'Your Subthalamic Lab progress is saved here'
+    detail.hidden = true
+    document.getElementById('summary').textContent = done.length + ' of ' + lessons + ' lessons complete, ' + passed.length + ' of ' + practicals +
+      ' practicals passed. The course now lives at fieldandfiber.aneeshdeshpande.dev. Your progress code brings it with you:'
+    document.getElementById('code').textContent = progressCode(done.map(function (id) { return 'l:' + id }).concat(passed.map(function (id) { return 'p:' + id })))
+    var go = document.getElementById('go')
+    go.href = NEW + 'subthalamic/#carry=' + carry + '&to=' + encodeURIComponent(route)
+    document.getElementById('saved').hidden = false
+    return
+  }
   tryNew()
 })()
 </script>

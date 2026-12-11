@@ -8,6 +8,10 @@ for any address on that site with nothing else at it, which after the repository
 both old course addresses. The page:
 
 - sends visitors to the same lesson at the new address;
+- when the visitor has progress saved at the old address, stops instead and shows it as a
+  progress code (with a "Continue" link that also carries it), because networks that open the
+  new address in an isolated browser can drop progress carried in the link and forget it after
+  each session. The code is made as in `dbs-learn/src/app/progressCode.ts`; keep the two in step;
 - brings their saved progress with them in the URL fragment, which browsers never send to a
   server (local storage is per site, so it would otherwise stay at the old address). The course
   imports it once, only into a browser with no progress at the new address yet
