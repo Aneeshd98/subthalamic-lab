@@ -2,6 +2,7 @@
  * Progress lives in this browser's local storage. Export and import move it between
  * browsers or devices as a small JSON file; there is no server.
  */
+import type { CodeFormat } from './progressCode'
 import { lessons, modules } from '../course/content'
 import { CASES, caseSeed, gradeCase, type AssessmentState } from '../course/assessment'
 
@@ -91,4 +92,16 @@ export function validate(file: unknown, lenient = false): { progress: Progress }
 /** Replace this browser's progress with an imported one. */
 export function applyProgress(progress: Progress) {
   for (const [key, value] of Object.entries(progress)) localStorage.setItem(PREFIX + key, JSON.stringify(value))
+}
+
+/** Progress codes for this course (see progressCode.ts). Version 1's order is frozen: add a version for new lessons. */
+export const CODE_FORMAT: CodeFormat = {
+  prefix: 'SL',
+  version: '1',
+  orders: {
+    '1': [
+      'l:lead-anatomy', 'l:bipolar-sensing', 'l:find-beta-contacts', 'l:directional-sensing', 'l:read-spectrum', 'l:levodopa-beta', 'l:real-levodopa', 'l:gamma-dyskinesia', 'l:daily-beta', 'l:beta-bursts', 'l:movement-erd', 'l:stim-artifact', 'l:sandwich', 'l:stim-beta', 'l:monopolar-review', 'l:field-shaping', 'l:close-the-loop', 'l:tune-adaptive', 'l:dystonia-gpi', 'l:tremor-vim', 'l:focused-ultrasound', 'l:epilepsy-leads', 'l:seizure-signals', 'l:seizure-detector', 'l:responsive-stim',
+      'p:sensing', 'p:beta', 'p:bursts', 'p:stim', 'p:programming', 'p:adaptive', 'p:beyond', 'p:epilepsy',
+    ],
+  },
 }

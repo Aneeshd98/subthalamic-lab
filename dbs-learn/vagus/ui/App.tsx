@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ChevronRight, CircleCheck, FlaskConical, GraduationCap, LayoutGrid } from 'lucide-react'
 import { lessons, modules, moduleOf } from '../course/content'
-import { useIdList } from '../app/progress'
+import { CODE_FORMAT, useIdList } from '../app/progress'
+import { ProgressCode } from '../../src/ui/ProgressCode'
 import { FreeLab } from './FreeLab'
 import { LessonView } from './Lesson'
 
@@ -20,7 +21,7 @@ function Mark() {
 const pad = (n: number) => String(n).padStart(2, '0')
 const route = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
-function CourseMap({ done, passed, resume }: { done: string[]; passed: string[]; resume: string }) {
+function CourseMap({ done, passed, resume, onRestore }: { done: string[]; passed: string[]; resume: string; onRestore: (ids: string[]) => void }) {
   return (
     <>
       <div className="hero">
@@ -88,7 +89,7 @@ function CourseMap({ done, passed, resume }: { done: string[]; passed: string[];
           <a className="btn" href="#/lab" style={{ width: '100%', justifyContent: 'center' }}>
             <FlaskConical size={15} /> Open the free lab
           </a>
-          <p className="note">Progress is kept in this browser only.</p>
+          <ProgressCode format={CODE_FORMAT} finished={[...done.map((id) => 'l:' + id), ...passed.map((id) => 'p:' + id)]} onRestore={onRestore} />
         </aside>
       </div>
     </>
@@ -145,7 +146,17 @@ export default function App() {
       </header>
       <main>
         {page === 'map' ? (
-          <CourseMap done={done} passed={passed} resume={resume} />
+          <CourseMap
+            done={done}
+            passed={passed}
+            resume={resume}
+            onRestore={(ids) =>
+              ids.forEach((id) => {
+                if (id.startsWith('l:')) addDone(id.slice(2))
+                else addPassed(id.slice(2))
+              })
+            }
+          />
         ) : page === 'lab' ? (
           <>
             <div className="hero">

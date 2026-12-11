@@ -186,6 +186,24 @@ test('progress exports to a file and imports into a fresh browser', async ({ pag
   await fresh.close()
 })
 
+test('a typed progress code restores progress without any file', async ({ page, browser }) => {
+  await page.goto('./#/lesson/lead-anatomy')
+  await page.getByRole('tab', { name: 'Checkpoint' }).click()
+  await page.getByRole('button', { name: /Contact 0/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: 'Complete lesson' }).click()
+  await page.goto('./#/map')
+  const code = (await page.getByLabel('Your progress code').innerText()).trim()
+  expect(code).toMatch(/^SL-/)
+  const fresh = await browser.newPage()
+  await fresh.goto('./#/map')
+  await expect(fresh.getByRole('img', { name: '0 of 25 lessons complete' })).toBeVisible()
+  await fresh.getByLabel('Progress code to restore').fill(code)
+  await fresh.getByRole('button', { name: 'Restore' }).click()
+  await expect(fresh.getByRole('img', { name: '1 of 25 lessons complete' })).toBeVisible()
+  await fresh.close()
+})
+
 test('the real recording compares OFF and ON and excludes the bad contact', async ({ page }) => {
   await page.goto('./#/lesson/real-levodopa')
   await page.getByRole('tab', { name: 'Experiment' }).click()

@@ -192,3 +192,28 @@ for (const width of [320, 1440]) {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 }
+
+test('a progress code brings progress back after the browser forgets it', async ({ page }) => {
+  await page.goto(ROOT + '#/lesson/mixed-nerve')
+  await page.getByRole('tab', { name: 'Checkpoint' }).click()
+  await page.getByRole('button', { name: /^C C fibers/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: 'Complete lesson' }).click()
+  await page.goto(ROOT + '#/')
+  const code = (await page.getByLabel('Your progress code').innerText()).trim()
+  expect(code).toMatch(/^VL-/)
+  // An isolated browser session starts empty.
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await expect(page.locator('.progress-mini')).toContainText('0/14')
+  await page.getByLabel('Progress code to restore').fill(code.toLowerCase().replace(/-/g, ' '))
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByText('Restored 1 item from your code.')).toBeVisible()
+  await expect(page.locator('.progress-mini')).toContainText('1/14')
+  await page.reload()
+  await expect(page.locator('.progress-mini')).toContainText('1/14')
+  // A typo is refused rather than misread.
+  await page.getByLabel('Progress code to restore').fill(code.slice(0, -1) + (code.endsWith('Z') ? 'Y' : 'Z'))
+  await page.getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByText(/does not check out/)).toBeVisible()
+})

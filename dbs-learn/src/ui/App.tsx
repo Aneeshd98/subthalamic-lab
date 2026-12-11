@@ -7,7 +7,8 @@ import { BrainPanel } from './BrainPanel'
 import { PatientBar } from './panels'
 import { Assessment, loadAssessment } from './Assessment'
 import { CASES, passedAssessment } from '../course/assessment'
-import { applyProgress, exportProgress, validate } from '../app/progress'
+import { applyProgress, CODE_FORMAT, exportProgress, validate } from '../app/progress'
+import { ProgressCode } from './ProgressCode'
 import { Traces } from './Traces'
 
 const EPILEPSY_VIEW = { scale: 50, seconds: 10 }
@@ -62,7 +63,7 @@ function Ring({ value, total }: { value: number; total: number }) {
   )
 }
 
-function CourseMap({ done, passed, resume }: { done: string[]; passed: string[]; resume: string }) {
+function CourseMap({ done, passed, resume, onRestore }: { done: string[]; passed: string[]; resume: string; onRestore: (ids: string[]) => void }) {
   return (
     <>
       <div className="hero">
@@ -132,6 +133,7 @@ function CourseMap({ done, passed, resume }: { done: string[]; passed: string[];
           <a className="btn primary" href={'#/lesson/' + resume} style={{ width: '100%', justifyContent: 'center' }}>
             {done.length === lessons.length ? 'Revisit lessons' : 'Resume learning'} <ArrowRight size={15} />
           </a>
+          <ProgressCode format={CODE_FORMAT} finished={[...done.map((id) => 'l:' + id), ...passed.map((id) => 'p:' + id)]} onRestore={onRestore} />
           <ProgressTransfer />
         </aside>
       </div>
@@ -316,7 +318,19 @@ function Workspace() {
       </header>
       <main>
         {page === 'map' ? (
-          <CourseMap done={done} passed={passed} resume={resume} />
+          <CourseMap
+            done={done}
+            passed={passed}
+            resume={resume}
+            onRestore={(ids) => {
+              const d = [...new Set([...done, ...ids.filter((id) => id.startsWith('l:')).map((id) => id.slice(2))])]
+              const p = [...new Set([...passed, ...ids.filter((id) => id.startsWith('p:')).map((id) => id.slice(2))])]
+              setDone(d)
+              store('done', d)
+              setPassed(p)
+              store('passed', p)
+            }}
+          />
         ) : page === 'assess' ? (
           <>
             <div className="hero">

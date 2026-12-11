@@ -1,5 +1,6 @@
 /** Course progress, kept in this browser's local storage. */
 import { useState } from 'react'
+import type { CodeFormat } from '../../src/app/progressCode'
 
 const PREFIX = 'vagus-lab.'
 
@@ -32,4 +33,16 @@ export function useIdList(key: 'done' | 'passed') {
       return next
     })
   return [list, add] as const
+}
+
+/** Progress codes for Vagus Lab (see src/app/progressCode.ts). Version 1's order is frozen: add a version for new lessons. */
+export const CODE_FORMAT: CodeFormat = {
+  prefix: 'VL',
+  version: '1',
+  orders: {
+    '1': [
+      'l:mixed-nerve', 'l:conduction', 'l:direction', 'l:inverse-recruitment', 'l:strength-duration', 'l:distance', 'l:ecap', 'l:markers', 'l:unknown-subject', 'l:depolarizing-prepulse', 'l:prepulse-limits', 'l:anodal-block', 'l:one-way', 'l:selective-b',
+      'p:fibers', 'p:recruitment', 'p:reading', 'p:prepulse', 'p:block',
+    ],
+  },
 }
