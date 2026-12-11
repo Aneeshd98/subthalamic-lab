@@ -208,7 +208,8 @@ test('the epilepsy lessons show a seizure-sized recording, the detector and resp
   await expect(page.getByLabel('Window', { exact: true })).toHaveValue('10')
   await expect(page.getByRole('heading', { name: /Seizure detector/ })).toBeVisible()
   await page.getByRole('button', { name: '3–9 Hz amplitude' }).click()
-  await expect(page.getByText('Scored since last change')).toBeVisible()
+  // The score appears once a few seconds of recording have built up in real time: allow for slow machines.
+  await expect(page.getByText('Scored since last change')).toBeVisible({ timeout: 20_000 })
   await page.goto('./#/lesson/responsive-stim')
   await page.getByRole('tab', { name: 'Experiment' }).click()
   const skip = page.getByRole('button', { name: 'Skip prediction' })
