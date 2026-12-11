@@ -21,9 +21,9 @@ export default defineConfig({
     { name: 'default', testIgnore: /visual\.spec\.ts/ },
     { name: 'visual', testMatch: /visual\.spec\.ts/ },
   ],
-  webServer: {
-    command: 'npm run preview -- --port 4193 --strictPort',
-    url,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    { command: 'npm run preview -- --port 4193 --strictPort', url, reuseExistingServer: !process.env.CI },
+    // The assembled site (npm run build:site): the Field & Fiber landing page with the labs beside it.
+    { command: 'npm run preview -- --outDir site --port 4194 --strictPort', url: 'http://127.0.0.1:4194/', reuseExistingServer: !process.env.CI },
+  ],
 })

@@ -35,12 +35,13 @@ npm run dev           # http://127.0.0.1:5173
 npm run lint          # ESLint, including the React hooks rules
 npm test              # model, DSP, grading, recording and review-pack tests
 npm run build         # type-check and production build into dist/
+npm run build:site    # after build: the Field & Fiber landing page, with the course at site/subthalamic/
 npm run test:browser  # Playwright: learner flows and layout checks at 320-1280 px
 npm run test:visual   # optional pixel snapshots, see below
 npm run review-pack   # regenerate docs/clinical-review.md after changing the course
 ```
 
-Set `CHROME_PATH` to use a preinstalled Chrome for the browser tests. CI (`.github/workflows/dbs-learn.yml`) runs lint, unit tests, the build and the browser tests on every push to `main` and `claude/**` branches and on pull requests, and deploys `main` to GitHub Pages.
+Set `CHROME_PATH` to use a preinstalled Chrome for the browser tests. CI (`.github/workflows/dbs-learn.yml`) runs lint, unit tests, the build and the browser tests on every push to `main` and `claude/**` branches and on pull requests, and deploys `main` to GitHub Pages: the landing page at the site root and the course at `/subthalamic/`.
 
 `npm run test:visual` takes pixel snapshots of views that do not depend on the live signal. Text renders slightly differently between browser builds, so baselines are recorded on the first run on each machine (in `e2e/.visual-baselines`, not committed) and compared on later runs: use it to check a styling change before and after. The layout tests, which hold in any browser, run in CI.
 

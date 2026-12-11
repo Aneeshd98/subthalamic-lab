@@ -1,6 +1,6 @@
-name: Subthalamic Lab
+name: Field & Fiber
 
-# Tests every change to the course, and publishes it to GitHub Pages from main.
+# Tests every change to the labs and the landing page, and publishes the site to GitHub Pages from main.
 on:
   push:
     branches: [main, 'claude/**']
@@ -29,6 +29,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm run build:site
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
         env:
@@ -36,7 +37,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
-          path: dbs-learn/dist
+          path: dbs-learn/site
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

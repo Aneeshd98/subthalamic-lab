@@ -394,7 +394,8 @@ function Workspace() {
       </main>
       <footer className="site-foot">
         <span>A teaching simulation of subthalamic local field potentials. Not a model of any device; not for clinical decisions or programming.</span>
-        <span style={{ display: 'flex', gap: 16 }}>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+          <a href="../">All labs · Field &amp; Fiber</a>
           <a href={import.meta.env.BASE_URL + 'anatomy/ATTRIBUTION.txt'} target="_blank" rel="noreferrer">
             Anatomy credits
           </a>

@@ -1,8 +1,17 @@
-# Subthalamic Lab
+# Field & Fiber
 
-An interactive course on **deep brain stimulation (DBS) sensing** that runs in your browser.
+Interactive neuromodulation labs that run in your browser: **[fieldandfiber.aneeshdeshpande.dev](https://fieldandfiber.aneeshdeshpande.dev/)**
 
-**[Start the course →](https://fieldandfiber.aneeshdeshpande.dev/)**
+| Lab | Status |
+|---|---|
+| **[Subthalamic Lab](https://fieldandfiber.aneeshdeshpande.dev/subthalamic/)**: deep brain stimulation sensing | Live |
+| **Vagus Lab**: fiber-selective nerve stimulation | In development |
+
+## Subthalamic Lab
+
+An interactive course on **deep brain stimulation (DBS) sensing**.
+
+**[Start the course →](https://fieldandfiber.aneeshdeshpande.dev/subthalamic/)**
 
 You work with live, simulated local field potentials (LFPs) from two DBS leads, next to a 3D brain where the target nucleus glows with the patient's activity. Along the way you find the beta contacts, watch levodopa and movement change beta, deal with stimulation artifacts, run a monopolar review, close the loop with adaptive DBS, plan a focused-ultrasound lesion and tune a seizure detector for responsive stimulation in epilepsy. One lesson uses a real subthalamic recording, OFF and ON levodopa.
 
@@ -17,7 +26,8 @@ You work with live, simulated local field potentials (LFPs) from two DBS leads, 
 
 | Folder | What it is |
 |---|---|
-| [`dbs-learn/`](dbs-learn/) | The course: a React + Three.js app with a Web Worker simulator. Its [README](dbs-learn/README.md) has the full syllabus, how it works, data sources and known simplifications. |
+| [`dbs-learn/`](dbs-learn/) | Subthalamic Lab: a React + Three.js app with a Web Worker simulator. Its [README](dbs-learn/README.md) has the full syllabus, how it works, data sources and known simplifications. `dbs-learn/home/` is the Field & Fiber landing page. |
+| [`legacy-redirect/`](legacy-redirect/) | The page that forwards the course's old `aneeshd98.github.io` addresses, with learners' progress. |
 | [`leetcode/`](leetcode/), [`linkedlist/`](linkedlist/) | Older C practice code, kept here from when this repo was called `coding-practice`. |
 
 ## Run it locally

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Links from before the labs had their own paths (#/lesson/…, and progress carried from the
+      // course's old address) belong to Subthalamic Lab: send them there before anything paints.
+      if (/^#(\/|carry=)/.test(location.hash)) location.replace('subthalamic/' + location.search + location.hash)
+    </script>
+    <title>Field &amp; Fiber · Interactive neuromodulation labs</title>
+    <meta name="description" content="Hands-on labs for neuromodulation: live simulated signals, graded practicals against hidden patients, and every mechanism linked to its paper. Start with deep brain stimulation sensing." />
+    <meta property="og:title" content="Field & Fiber · Interactive neuromodulation labs" />
+    <meta property="og:description" content="Hands-on labs for neuromodulation, from the fields a lead shapes in the brain to the fibers a pulse chooses in a nerve." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://fieldandfiber.aneeshdeshpande.dev/" />
+    <link rel="canonical" href="https://fieldandfiber.aneeshdeshpande.dev/" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b2a5c'/%3E%3Cpath d='M6 22c4-9 8-13 10-13s4 3 4 6' fill='none' stroke='%23ffb020' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M5 24h22' stroke='%239fb2ff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='24' r='2.4' fill='%23dbe4ff'/%3E%3Ccircle cx='20' cy='24' r='2.4' fill='%23dbe4ff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip" href="#labs">Skip to the labs</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="wordmark" href="./" aria-label="Field & Fiber home">
+          <span class="mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 32 32">
+              <path d="M6 22c4-9 8-13 10-13s4 3 4 6" fill="none" stroke="#ffb020" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M5 24h22" stroke="#9fb2ff" stroke-width="2.6" stroke-linecap="round" />
+              <circle cx="12" cy="24" r="2.6" fill="#dbe4ff" />
+              <circle cx="20" cy="24" r="2.6" fill="#dbe4ff" />
+            </svg>
+          </span>
+          <span>Field <b>&amp;</b> Fiber</span>
+        </a>
+        <nav class="top-nav" aria-label="Site">
+          <a href="#labs">Labs</a>
+          <a href="#how">How it works</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <p class="eyebrow">Interactive neuromodulation labs</p>
+          <h1>Learn neuromodulation by <em>running it</em>.</h1>
+          <p class="lede">
+            Each lab puts a simulated patient in your browser. Place the lead, read the live recording, set the pulse,
+            and get graded against an answer you can’t see. Every mechanism links to the paper behind it.
+          </p>
+          <div class="cta-row">
+            <a class="btn primary" id="hero-cta" href="subthalamic/">Start Subthalamic Lab</a>
+            <a class="btn ghost" href="#labs">See the labs</a>
+          </div>
+          <p class="cta-note" id="hero-note" hidden></p>
+        </div>
+        <figure class="hero-art">
+          <canvas id="field-fiber" role="img" aria-label="A stimulating lead sends out its electric field; spikes start on three nerve fibers and travel at different speeds, fastest on the thick myelinated fiber and slowest on the thin unmyelinated one."></canvas>
+          <figcaption>
+            <span><i class="key field"></i>Field from the lead</span>
+            <span><i class="key fiber"></i>A, B and C fibers, fastest to slowest</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="labs wrap" id="labs" aria-labelledby="labs-title">
+        <div class="section-head">
+          <p class="eyebrow">The labs</p>
+          <h2 id="labs-title">Two scales of the same question: what does a pulse actually activate?</h2>
+        </div>
+        <div class="lab-grid">
+          <article class="lab live">
+            <div class="lab-art brain" aria-hidden="true">
+              <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#ffb020" stop-opacity="0.55" />
+                    <stop offset="1" stop-color="#ffb020" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <ellipse cx="214" cy="88" rx="22" ry="12" class="cerebellum" />
+                <path d="M160 84 C160 96 158 104 156 116 L168 116 C168 104 170 94 174 84 Z" class="brainstem" />
+                <path class="brain-outline" d="M88 80 C70 74 64 54 74 40 C84 24 104 14 126 13 C144 6 170 6 188 11 C210 13 230 24 240 40 C249 55 246 72 234 80 C226 86 210 86 198 82 C188 88 174 90 162 86 C148 89 136 88 126 85 C112 90 96 88 88 80 Z" />
+                <path class="sulcus" d="M172 10 C168 24 166 36 160 50" />
+                <path class="sulcus" d="M98 66 C118 58 140 56 166 60" />
+                <path class="sulcus" d="M120 16 C118 28 122 38 116 48" />
+                <path class="sulcus" d="M206 18 C204 30 210 42 206 56" />
+                <path class="sulcus" d="M86 50 C96 46 104 40 108 30" />
+                <circle cx="160" cy="64" r="22" fill="url(#glow)" />
+                <rect x="156.5" y="-6" width="7" height="80" rx="3.5" class="lead" />
+                <rect x="155" y="52" width="10" height="4.5" rx="1.4" class="contact" />
+                <rect x="155" y="61.5" width="10" height="4.5" rx="1.4" class="contact on" />
+                <rect x="155" y="71" width="10" height="4.5" rx="1.4" class="contact" />
+              </svg>
+            </div>
+            <div class="lab-body">
+              <div class="lab-tags"><span class="tag ok">Live</span><span class="tag">Brain · Deep brain stimulation</span></div>
+              <h3>Subthalamic Lab</h3>
+              <p>
+                Sense and steer local field potentials from two DBS leads beside a 3D brain. Find the beta contacts, track
+                levodopa and bursts, run a monopolar review and close the loop with adaptive DBS. Later modules reach tremor,
+                dystonia and epilepsy, and one lesson uses a real subthalamic recording.
+              </p>
+              <ul class="facts">
+                <li id="stn-size"></li>
+                <li>Graded practicals</li>
+                <li>Real STN recording</li>
+              </ul>
+              <div class="progress" id="stn-progress" hidden>
+                <div class="bar"><span id="stn-bar"></span></div>
+                <span id="stn-count"></span>
+              </div>
+              <a class="btn primary" id="stn-cta" href="subthalamic/">Start the lab</a>
+            </div>
+          </article>
+
+          <article class="lab soon">
+            <div class="lab-art nerve" aria-hidden="true">
+              <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet">
+                <path d="M232 60 H 312" class="cuff-wire" />
+                <ellipse cx="160" cy="60" rx="68" ry="53" class="cuff" />
+                <rect x="153" y="3" width="14" height="8" rx="2" class="pad" />
+                <rect x="88" y="53" width="8" height="14" rx="2" class="pad" />
+                <rect x="224" y="53" width="8" height="14" rx="2" class="pad" />
+                <ellipse cx="160" cy="60" rx="56" ry="43" class="epineurium" />
+                <circle cx="137" cy="49" r="17" class="fascicle" />
+                <circle cx="180" cy="45" r="14" class="fascicle" />
+                <circle cx="150" cy="81" r="13" class="fascicle" />
+                <circle cx="186" cy="77" r="12" class="fascicle" />
+                <g class="axons">
+                  <circle cx="131" cy="45" r="4" class="a" /><circle cx="143" cy="53" r="3" class="b" /><circle cx="134" cy="57" r="1.6" class="c" />
+                  <circle cx="176" cy="41" r="3.6" class="a" /><circle cx="186" cy="49" r="1.6" class="c" /><circle cx="147" cy="79" r="2.8" class="b" />
+                  <circle cx="155" cy="85" r="1.6" class="c" /><circle cx="184" cy="75" r="3.2" class="a" /><circle cx="190" cy="81" r="1.6" class="c" />
+                </g>
+              </svg>
+            </div>
+            <div class="lab-body">
+              <div class="lab-tags"><span class="tag dev">In development</span><span class="tag">Nerve · Fiber-selective stimulation</span></div>
+              <h3>Vagus Lab</h3>
+              <p>
+                One nerve carries many kinds of fiber. Learn how pulse shape, anodal block and kilohertz block let you drive one
+                fiber type and spare the others, and read the result in the evoked compound action potential and in heart rate,
+                breathing and laryngeal muscle.
+              </p>
+              <ul class="facts">
+                <li>A, B and C fibers</li>
+                <li>Evoked responses</li>
+                <li>3D nerve cross-section</li>
+              </ul>
+              <p class="soon-note">Being built now. It will appear here when it’s ready.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="how wrap" id="how" aria-labelledby="how-title">
+        <div class="section-head">
+          <p class="eyebrow">How every lab works</p>
+          <h2 id="how-title">Built to teach judgment, not button presses.</h2>
+        </div>
+        <div class="how-grid">
+          <div class="how-item">
+            <span class="num">01</span>
+            <h3>Live signals</h3>
+            <p>A simulated patient runs in your browser in real time. Change a setting and the recording answers, artifacts and all.</p>
+          </div>
+          <div class="how-item">
+            <span class="num">02</span>
+            <h3>Graded against hidden truth</h3>
+            <p>Each practical draws a patient whose answer you can’t see. You’re scored on what you measure, not on what you click.</p>
+          </div>
+          <div class="how-item">
+            <span class="num">03</span>
+            <h3>Cited, and honest about limits</h3>
+            <p>Every mechanism links to its paper. What is simulated, simplified or not yet approved is labelled as such.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span>Teaching simulations. Not a model of any device; not for clinical decisions or programming.</span>
+        <span class="foot-links">
+          <a href="https://aneeshdeshpande.dev/">By Aneesh Deshpande</a>
+          <a href="https://github.com/aneeshd98/field-and-fiber">Source</a>
+        </span>
+      </div>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
