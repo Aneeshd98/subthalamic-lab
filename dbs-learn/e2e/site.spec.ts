@@ -83,3 +83,14 @@ test('the hero animation paints, and holds still for reduced motion', async ({ b
   expect(a.length).toBeGreaterThan(5000)
   await ctx.close()
 })
+
+test('links to the landing page and the lab both carry the social preview image', async ({ page, request }) => {
+  for (const path of ['', 'subthalamic/']) {
+    await page.goto(SITE + path)
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://fieldandfiber.aneeshdeshpande.dev/og.png')
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+  }
+  const img = await request.get(SITE + 'og.png')
+  expect(img.status()).toBe(200)
+  expect(img.headers()['content-type']).toContain('image/png')
+})
