@@ -35,19 +35,21 @@ export function waveformOf(s: Settings): Waveform {
   return { shape: 'rect', width: s.width }
 }
 
-const KEY = 'vagus-lab.free'
-export function loadSettings(): Settings {
+export const FREE_KEY = 'vagus-lab.free'
+/** Saved settings under `key`, over `base` (the defaults, plus a lesson's starting point). */
+export function loadSettings(key: string = FREE_KEY, base: Partial<Settings> = {}): Settings {
+  const start = { ...DEFAULTS, ...base }
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (raw && typeof raw === 'object') return { ...DEFAULTS, ...raw }
+    const raw = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (raw && typeof raw === 'object') return { ...start, ...raw }
   } catch {
-    /* fall through to the defaults */
+    /* fall through to the starting point */
   }
-  return DEFAULTS
+  return start
 }
-export function saveSettings(s: Settings) {
+export function saveSettings(s: Settings, key: string = FREE_KEY) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s))
+    localStorage.setItem(key, JSON.stringify(s))
   } catch {
     /* private mode: settings just won't persist */
   }

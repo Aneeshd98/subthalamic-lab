@@ -65,8 +65,15 @@ const G_NA = 1445
 const G_L = 128
 const E_NA = 115
 const E_L = -0.01
-const CM_NODE = 2.5
-const RHO_I = 0.07 // kΩ·cm (70 Ω·cm)
+/**
+ * Nodal capacitance (µF/cm²) and axoplasm resistivity (kΩ·cm). The plain CRRSS values (2.5, 0.07)
+ * give a chronaxie near 0.04 ms, far shorter than the 0.1–0.2 ms measured for large mammalian
+ * fibers, which would flatten the strength–duration curve. Raising Cm (standing in for the
+ * paranodal and internodal charging the full MRG model adds) gives chronaxies of about 0.09 ms
+ * (A) and 0.14 ms (B), and lowering ρi brings conduction back to about 4 × diameter.
+ */
+const CM_NODE = 7.5
+const RHO_I = 0.045 // kΩ·cm (45 Ω·cm)
 
 // --- Hodgkin–Huxley, rates per ms at 6.3 °C, V relative to rest. ---
 const hhAm = (v: number) => (Math.abs(25 - v) < 1e-6 ? 1 : (0.1 * (25 - v)) / (Math.exp((25 - v) / 10) - 1))
@@ -226,12 +233,12 @@ function runUnmyelinated(d: Discretised, veUnit: Float64Array, amp: number, w: W
   return { up, down }
 }
 
-/** Conduction velocity, m/s, as the models produce it. Myelinated: about 6.5 × diameter (Hursh's ratio is ~6). Unmyelinated: ∝ √diameter, 0.5–0.9 m/s. */
+/** Conduction velocity, m/s, as the models produce it. Myelinated: about 4.1 × diameter (measured ratios run from about 4.5 to 6). Unmyelinated: ∝ √diameter, 0.5–0.9 m/s. */
 export function velocity(g: FiberGeometry): number {
   return g.kind === 'myelinated' ? MYELINATED_VELOCITY(g.diameter) : C_VELOCITY(g.diameter)
 }
 export const C_VELOCITY = (diameter: number) => 0.7 * Math.sqrt(diameter)
-export const MYELINATED_VELOCITY = (diameter: number) => 6.45 * diameter
+export const MYELINATED_VELOCITY = (diameter: number) => 4.07 * diameter
 
 /**
  * Measures the model's own conduction velocity by starting a spike at one end with an

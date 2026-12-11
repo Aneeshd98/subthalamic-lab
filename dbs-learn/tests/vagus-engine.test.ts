@@ -71,10 +71,14 @@ test('a depolarising prepulse raises near large-fiber thresholds most (Grill & M
   assert.ok(c < 1.05, `C threshold barely moves (×${c.toFixed(2)})`)
 })
 
-test('a hyperpolarising prepulse lowers large-fiber thresholds: the wrong way round', () => {
+test('a hyperpolarising prepulse is the wrong way round: no selective rise', () => {
   const w: Waveform = { shape: 'rect', width: 0.1 }
   const hyp: Waveform = { shape: 'prepulse', width: 0.1, preAmp: -300, preWidth: 0.5 }
-  assert.ok(thr('myelinated', 10, NEAR, hyp) < thr('myelinated', 10, NEAR, w))
+  const dep: Waveform = { shape: 'prepulse', width: 0.1, preAmp: 300, preWidth: 0.5 }
+  const base = thr('myelinated', 10, NEAR, w)
+  const h = thr('myelinated', 10, NEAR, hyp) / base
+  assert.ok(h < 1.08, `hyperpolarising: ×${h.toFixed(2)}`)
+  assert.ok(thr('myelinated', 10, NEAR, dep) / base > h + 0.05, 'the depolarising prepulse raises it far more')
 })
 
 test('a too-strong prepulse fires the fiber by itself', () => {
@@ -90,7 +94,7 @@ test('anodal block stops large fibers at lower currents than small ones (Fang & 
   assert.ok(a.down[0][1] < b.down[0][0], `A blocked (${Math.round(a.down[0][1])} µA) before B even fires (${Math.round(b.down[0][0])} µA)`)
 })
 
-test('a bipolar cuff blocks spikes toward its anode only (Patel & Butera 2015)', () => {
+test('a bipolar cuff blocks spikes toward its anode only (Sweeney & Mortimer 1986)', () => {
   const w: Waveform = { shape: 'quasiTrap', width: 0.35, decay: 0.3 }
   const r = respond('myelinated', 10, MID, CUFF, 'bipolar-cathode-brain', w)
   const amp = 3000

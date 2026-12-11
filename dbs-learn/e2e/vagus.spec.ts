@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // Vagus Lab, served from the assembled site.
-const LAB = 'http://127.0.0.1:4194/vagus/'
+const ROOT = 'http://127.0.0.1:4194/vagus/'
+const LAB = ROOT + '#/lab'
 
 const ready = (page: Page) => expect(page.getByRole('status').filter({ hasText: 'Active now' })).toBeVisible({ timeout: 30_000 })
 const pct = async (page: Page, type: 'A' | 'B' | 'C') => {
@@ -13,7 +14,7 @@ const setAmp = async (page: Page, slider: number) => {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(LAB)
+  await page.goto(ROOT)
   await page.evaluate(() => localStorage.clear())
   await page.goto(LAB)
 })
@@ -109,11 +110,85 @@ for (const width of [320, 390, 768, 1440]) {
   })
 }
 
-test('the landing page links to the free lab, and the lab links back', async ({ page }) => {
+test('the landing page links to the course, and the lab links back', async ({ page }) => {
   await page.goto('http://127.0.0.1:4194/')
   await page.locator('#vagus-cta').click()
-  await page.waitForURL(LAB)
-  await ready(page)
+  await page.waitForURL(ROOT)
+  await expect(page.getByRole('heading', { level: 1, name: 'Course map' })).toBeVisible()
   await page.getByRole('link', { name: /All labs/ }).click()
   await page.waitForURL('http://127.0.0.1:4194/')
 })
+
+test('the course map lists every module and opens a lesson', async ({ page }) => {
+  await page.goto(ROOT)
+  await expect(page.locator('.module-card')).toHaveCount(5)
+  await page.getByRole('link', { name: 'Start learning' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What the cuff surrounds' })).toBeVisible()
+  await ready(page)
+})
+
+test('a lesson completes after its checkpoint, and progress is kept', async ({ page }) => {
+  await page.goto(ROOT + '#/lesson/mixed-nerve')
+  await page.getByRole('tab', { name: 'Checkpoint' }).click()
+  await page.getByRole('button', { name: /^A A fibers/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByText('Not quite')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Complete lesson' })).toBeDisabled()
+  await page.getByRole('button', { name: /^C C fibers/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await page.getByRole('button', { name: 'Complete lesson' }).click()
+  await expect(page.getByText('Lesson complete')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('.progress-mini')).toContainText('1/14')
+})
+
+test('a prediction gates the lab until made or skipped', async ({ page }) => {
+  await page.goto(ROOT + '#/lesson/conduction')
+  await expect(page.getByRole('slider', { name: 'Amplitude' })).toHaveCount(0)
+  await page.getByLabel('Prediction').getByRole('button', { name: /^C C$/ }).click()
+  await ready(page)
+  await page.getByRole('button', { name: 'Show what happened' }).click()
+  await expect(page.getByText('Your prediction held')).toBeVisible()
+})
+
+test('a module practical hides the fibers and is graded from the readouts', async ({ page }) => {
+  await page.goto(ROOT + '#/lesson/selective-b')
+  await page.getByRole('group', { name: 'Lab mode' }).getByRole('button', { name: /Practical/ }).click()
+  await expect(page.getByText(/^Ready. Fiber counts are hidden/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.recruit-card')).toHaveCount(0)
+  // The starting setting fails: the larynx is still driven.
+  await page.getByRole('button', { name: 'Verify practical' }).click()
+  await expect(page.getByText('Laryngeal A fibers are still reaching the larynx')).toBeVisible()
+  // Tripolar, slow fall, about 6 mA: heart slowed with no EMG.
+  await page.getByLabel('Cuff wiring').selectOption('tripolar')
+  await page.getByRole('group', { name: 'Pulse shape' }).getByRole('button', { name: 'Slow fall' }).click()
+  await page.getByRole('slider', { name: 'Amplitude' }).fill('750')
+  await expect(page.getByRole('button', { name: 'Verify practical' })).toBeEnabled({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Verify practical' }).click()
+  await expect(page.getByText('Practical passed')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('tab', { name: 'Checkpoint' }).click()
+  await page.getByRole('button', { name: /^A Above the window/ }).click()
+  await page.getByRole('button', { name: 'Check answer' }).click()
+  await expect(page.getByRole('button', { name: 'Complete lesson' })).toBeEnabled()
+})
+
+test('a practical with typed answers checks them against the hidden thresholds', async ({ page }) => {
+  await page.goto(ROOT + '#/lesson/distance')
+  await page.getByRole('group', { name: 'Lab mode' }).getByRole('button', { name: /Practical/ }).click()
+  await page.getByLabel('EMG threshold at 0.1 ms').fill('5')
+  await page.getByLabel('EMG threshold at 0.5 ms').fill('5')
+  await expect(page.getByRole('button', { name: 'Verify practical' })).toBeEnabled({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Verify practical' }).click()
+  await expect(page.getByText('off by more than 20%').first()).toBeVisible({ timeout: 30_000 })
+})
+
+for (const width of [320, 1440]) {
+  test(`a lesson with its practical fits a ${width} px screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(ROOT + '#/lesson/distance')
+    await page.getByRole('group', { name: 'Lab mode' }).getByRole('button', { name: /Practical/ }).click()
+    await expect(page.getByText(/^Ready. Fiber counts are hidden/)).toBeVisible({ timeout: 30_000 })
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}

@@ -10,15 +10,23 @@ import { assembleTable, fiberResponse, gridJobs, tableKey, type Response, type T
 import type { Waveform } from '../sim/waveform'
 import type { Reply, Request } from '../sim/worker'
 
-const POOL = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2))
-let workers: Worker[] | null = null
-const pool = () => (workers ??= Array.from({ length: POOL }, () => new Worker(new URL('../sim/worker.ts', import.meta.url), { type: 'module' })))
+const CORES = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2))
 
-/** Stops a build that is no longer wanted: the workers are busy with it, so start fresh ones. */
-function resetPool() {
-  workers?.forEach((w) => w.terminate())
-  workers = null
+/** A set of simulation workers. The lab and the practical graders each have their own, so one never cancels the other. */
+class Pool {
+  private workers: Worker[] | null = null
+  constructor(private size: number) {}
+  get(): Worker[] {
+    return (this.workers ??= Array.from({ length: this.size }, () => new Worker(new URL('../sim/worker.ts', import.meta.url), { type: 'module' })))
+  }
+  /** Stops a build that is no longer wanted: the workers are busy with it, so start fresh ones. */
+  reset() {
+    this.workers?.forEach((w) => w.terminate())
+    this.workers = null
+  }
 }
+const labPool = new Pool(CORES)
+const gradePool = new Pool(Math.max(1, CORES - 1))
 
 const cache = new Map<string, Table>()
 const CACHE_MAX = 24
@@ -32,19 +40,19 @@ export interface Build {
 }
 
 /** Builds (or fetches) the table for a setting, reporting progress. A cancelled build never resolves. */
-function build(nerve: Nerve, config: Config, waveform: Waveform, onProgress: (p: number) => void, signal: { cancelled: boolean }): Promise<Table | null> {
+function build(pool: Pool, nerve: Nerve, config: Config, waveform: Waveform, onProgress: (p: number) => void, signal: { cancelled: boolean }): Promise<Table | null> {
   const key = tableKey(nerve, config, waveform)
   const hit = cache.get(key)
   if (hit) return Promise.resolve(hit)
   const jobs = gridJobs(nerve)
   // Interleave the slices so slow (large-current, small-fiber) points spread across workers.
-  const slices: Request['jobs'][] = pool().map(() => [])
+  const slices: Request['jobs'][] = pool.get().map(() => [])
   jobs.forEach((job, index) => slices[index % slices.length].push({ index, job }))
   const id = nextId++
   const out: Response[] = new Array(jobs.length)
   let done = 0
   return new Promise((resolve) => {
-    const ws = pool()
+    const ws = pool.get()
     const finish = (v: Table) => {
       ws.forEach((w) => w.removeEventListener('message', onMessage))
       resolve(v)
@@ -82,15 +90,21 @@ export function useResponses(nerve: Nerve, config: Config, waveform: Waveform): 
       return
     }
     setState((s) => ({ responses: s.responses, progress: 0 }))
-    build(nerve, config, waveform, (p) => !signal.cancelled && setState((s) => ({ ...s, progress: Math.min(0.99, p) })), signal).then((t) => {
+    build(labPool, nerve, config, waveform, (p) => !signal.cancelled && setState((s) => ({ ...s, progress: Math.min(0.99, p) })), signal).then((t) => {
       if (t && !signal.cancelled) setState({ responses: nerve.fibers.map((f) => fiberResponse(t, f)), progress: 1 })
     })
     return () => {
       signal.cancelled = true
-      if (!cache.has(key)) resetPool()
+      if (!cache.has(key)) labPool.reset()
     }
     // The key covers nerve, config and waveform.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return state
+}
+
+/** Fiber responses for any setting of a subject, for the practical graders. Uses the cache when it can. */
+export async function responsesFor(nerve: Nerve, config: Config, waveform: Waveform): Promise<Response[]> {
+  const t = (await build(gradePool, nerve, config, waveform, () => {}, { cancelled: false }))!
+  return nerve.fibers.map((f) => fiberResponse(t, f))
 }

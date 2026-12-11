@@ -4,11 +4,11 @@ import { Chart } from '../../src/ui/Chart'
 import { CONFIGS, type Config } from '../sim/electrode'
 import { ecap, FAST_MS, latency, SLOW_MS } from '../sim/ecap'
 import { FULL, markers, TRAIN } from '../sim/markers'
-import { makeNerve } from '../sim/nerve'
-import { recruit } from '../sim/population'
+import { makeNerve, type Nerve } from '../sim/nerve'
+import { recruit, type Response } from '../sim/population'
 import { charge as chargeOf, settled, type Shape } from '../sim/waveform'
 import { useResponses } from '../app/engine'
-import { DECAYS, fmtMa, loadSettings, MAX_AMP, MIN_AMP, PRE_AMPS, PRE_WIDTHS, saveSettings, SWEEPS, waveformOf, WIDTHS, type Settings } from '../app/settings'
+import { DECAYS, fmtMa, FREE_KEY, loadSettings, MAX_AMP, MIN_AMP, PRE_AMPS, PRE_WIDTHS, saveSettings, SWEEPS, waveformOf, WIDTHS, type Settings } from '../app/settings'
 import { TYPE_COLOR } from './NerveSection'
 import { NervePanel } from './NervePanel'
 import { RecruitChart } from './RecruitChart'
@@ -55,16 +55,42 @@ function shares(nerve: ReturnType<typeof makeNerve>, fibers: { up: boolean; down
   return { A: on.A / all.A, B: on.B / all.B, C: on.C / all.C }
 }
 
-export function FreeLab() {
-  const [s, setS] = useState<Settings>(loadSettings)
+/** Parts of the lab a practical can hide, so the learner has to read the recording or the organs. */
+export type Hidden = 'recruitment' | 'nerve' | 'active' | 'guides' | 'subject'
+
+export interface LabState {
+  settings: Settings
+  nerve: Nerve
+  /** The current setting's fiber responses, once simulated (null while a new setting builds). */
+  responses: Response[] | null
+}
+
+export function FreeLab({
+  storageKey = FREE_KEY,
+  preset = {},
+  hide = [],
+  onState,
+}: {
+  storageKey?: string
+  preset?: Partial<Settings>
+  hide?: Hidden[]
+  onState?: (s: LabState) => void
+}) {
+  const [s, setS] = useState<Settings>(() => {
+    const v = loadSettings(storageKey, preset)
+    // A practical's subject is fixed: the grader knows it.
+    return hide.includes('subject') && preset.seed ? { ...v, seed: preset.seed } : v
+  })
   const [dir, setDir] = useState<Direction>('any')
   const set = (p: Partial<Settings>) => setS((v) => ({ ...v, ...p }))
-  useEffect(() => saveSettings(s), [s])
+  useEffect(() => saveSettings(s, storageKey), [s, storageKey])
+  const hidden = (h: Hidden) => hide.includes(h)
 
   const nerve = useMemo(() => makeNerve(s.seed), [s.seed])
   const waveform = useMemo(() => waveformOf(s), [s])
   const { responses, progress } = useResponses(nerve, s.config, waveform)
   const stale = progress < 1
+  useEffect(() => onState?.({ settings: s, nerve, responses: stale ? null : responses }), [onState, s, nerve, responses, stale])
   const rec = useMemo(() => (responses ? recruit(nerve, responses, s.amplitude) : null), [nerve, responses, s.amplitude])
   const curves = useMemo(() => {
     if (!responses) return null
@@ -112,9 +138,11 @@ export function FreeLab() {
           </div>
           <div className="card-actions">
             <span className="subject mono">Subject {String(s.seed).padStart(3, '0')}</span>
-            <button type="button" className="btn small" onClick={() => set({ seed: 1 + Math.floor(Math.random() * 999) })}>
-              <Dices size={14} /> New subject
-            </button>
+            {!hidden('subject') && (
+              <button type="button" className="btn small" onClick={() => set({ seed: 1 + Math.floor(Math.random() * 999) })}>
+                <Dices size={14} /> New subject
+              </button>
+            )}
           </div>
         </div>
         <div className="card-body stim-body">
@@ -188,6 +216,10 @@ export function FreeLab() {
                 <i style={{ width: progress * 100 + '%' }} />
               </span>
             </span>
+          ) : hidden('active') ? (
+            <span className="kv" role="status">
+              Ready. Fiber counts are hidden for this practical: read the recording and the organs.
+            </span>
           ) : (
             now && (
               <span className="kv" role="status">
@@ -217,7 +249,7 @@ export function FreeLab() {
 
       </div>
       <div className="vcol">
-<NervePanel nerve={nerve} rec={rec} config={s.config} stale={stale} />
+{!hidden('nerve') && <NervePanel nerve={nerve} rec={rec} config={s.config} stale={stale} />}
 <section className="card ecap-card" aria-labelledby="ecap-h">
         <div className="card-head">
           <div className="card-title">
@@ -233,15 +265,16 @@ export function FreeLab() {
         <div className="card-body ecap-body">
           {traces ? (
             <>
-              <Chart series={[{ name: 'eCAP', y: traces.fast.uv, color: 'var(--trace)', width: 1.4 }]} x0={FAST_MS[0]} x1={FAST_MS[1]} xLabel="Time after the pulse starts (ms)" yLabel="Fast fibers (µV)" bands={[band('A'), band('B')]} yRange={eRange(traces.fast.uv, (settled(waveform) + 0.25) / (FAST_MS[1] - FAST_MS[0]))} height={180} />
-              <Chart series={[{ name: 'eCAP', y: traces.slow.uv, color: 'var(--trace)', width: 1.4 }]} x0={SLOW_MS[0]} x1={SLOW_MS[1]} xLabel="Time after the pulse starts (ms)" yLabel="Slow fibers (µV)" bands={[band('C')]} yRange={eRange(traces.slow.uv, 0)} height={150} />
-              <p className="note">Averaging {s.sweeps} sweeps. Shaded windows show where each type’s volley is expected from conduction speed. The deflection while the pulse is on is the stimulus artifact; the scale ignores it.</p>
+              <Chart series={[{ name: 'eCAP', y: traces.fast.uv, color: 'var(--trace)', width: 1.4 }]} x0={FAST_MS[0]} x1={FAST_MS[1]} xLabel="Time after the pulse starts (ms)" yLabel="Fast fibers (µV)" bands={hidden('guides') ? [] : [band('A'), band('B')]} yRange={eRange(traces.fast.uv, (settled(waveform) + 0.25) / (FAST_MS[1] - FAST_MS[0]))} height={180} />
+              <Chart series={[{ name: 'eCAP', y: traces.slow.uv, color: 'var(--trace)', width: 1.4 }]} x0={SLOW_MS[0]} x1={SLOW_MS[1]} xLabel="Time after the pulse starts (ms)" yLabel="Slow fibers (µV)" bands={hidden('guides') ? [] : [band('C')]} yRange={eRange(traces.slow.uv, 0)} height={150} />
+              <p className="note">Averaging {s.sweeps} sweeps.{!hidden('guides') && ' Shaded windows show where each type’s volley is expected from conduction speed.'} The deflection while the pulse is on is the stimulus artifact; the scale ignores it.</p>
             </>
           ) : (
             <p className="note">Simulating…</p>
           )}
         </div>
       </section>
+{!hidden('recruitment') && (
 <section className="card recruit-card" aria-labelledby="rec-h">
         <div className="card-head">
           <div className="card-title">
@@ -272,6 +305,7 @@ export function FreeLab() {
           <p className="note">The dashed line is the current amplitude. A curve that falls again is block: spikes start under the cuff but are stopped before they leave it.</p>
         </div>
       </section>
+)}
 
       </div>
     </div>
