@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Field &amp; Fiber has moved</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f3f5fa; --fg: #121a2e; --muted: #56607a; --link: #3550d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0a0f1c; --fg: #e8ecf6; --muted: #9aa5c0; --link: #8ea0ff; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 34rem; padding: 2rem 1.5rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .6rem; }
+  p { margin: 0 0 .8rem; color: var(--muted); }
+  a { color: var(--link); }
+</style>
+</head>
+<body data-legacy-redirect>
+<main>
+  <h1 id="title">Taking you to Field &amp; Fiber…</h1>
+  <p id="detail">Subthalamic Lab is now part of Field &amp; Fiber, at
+    <a id="link" href="https://fieldandfiber.aneeshdeshpande.dev/">fieldandfiber.aneeshdeshpande.dev</a>.</p>
+</main>
+<script>
+// GitHub Pages serves this page for any address on this site that has nothing else at it,
+// including the course's old addresses. It sends course visitors to the same lesson at the new
+// address and brings their progress with them: browsers keep progress per site, so it would
+// otherwise stay here. The course reads the fragment in dbs-learn/src/app/carry.ts; keep the two in step.
+(function () {
+  var NEW = 'https://fieldandfiber.aneeshdeshpande.dev/'
+  var OLD = ['/subthalamic-lab', '/coding-practice']
+  var KEYS = ['done', 'passed', 'predictions', 'assessment', 'seed']
+  var path = location.pathname
+  var isCourse = OLD.some(function (p) { return path === p || path.indexOf(p + '/') === 0 })
+  if (!isCourse) { location.replace('https://aneeshdeshpande.dev/'); return }
+  var route = /^#\/[\w\-\/]*$/.test(location.hash) ? location.hash : '#/'
+  var title = document.getElementById('title')
+  var detail = document.getElementById('detail')
+  var link = document.getElementById('link')
+
+  function progress() {
+    var p = {}, any = false
+    try {
+      KEYS.forEach(function (k) {
+        var v = localStorage.getItem('dbs-learn.' + k)
+        if (v !== null) { p[k] = JSON.parse(v); any = true }
+      })
+    } catch (e) { return '' }
+    if (!any) return ''
+    var file = { app: 'subthalamic-lab', version: 1, exported: new Date().toISOString(), progress: p }
+    return btoa(JSON.stringify(file)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  }
+
+  function go() {
+    var carry = progress()
+    var target = NEW + (carry ? '#carry=' + carry + '&to=' + encodeURIComponent(route) : route)
+    link.href = target
+    location.replace(target)
+  }
+
+  // Until the new address has its certificate, a request to it fails; wait rather than show a browser error.
+  function tryNew() {
+    var settled = false
+    var timer = setTimeout(fallback, 6000)
+    function ok() { if (settled) return; settled = true; clearTimeout(timer); go() }
+    function fallback() {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      // Before the move, the course still lives at /subthalamic-lab/ on this site, with the progress already there.
+      fetch('/subthalamic-lab/', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : '' })
+        .then(function (html) {
+          if (html.indexOf('id="root"') > -1 && html.indexOf('data-legacy-redirect') < 0) location.replace('/subthalamic-lab/' + route)
+          else wait()
+        }, wait)
+    }
+    fetch(NEW + '?reachable=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(ok, fallback)
+  }
+
+  function wait() {
+    title.textContent = 'Field & Fiber is moving to its new address'
+    detail.firstChild.textContent = 'This usually takes a few minutes. This page keeps trying and will take you there, with your progress, as soon as it is ready: '
+    setTimeout(tryNew, 20000)
+  }
+
+  tryNew()
+})()
+</script>
+</body>
+</html>
