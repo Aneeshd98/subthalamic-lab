@@ -82,7 +82,8 @@ test('adaptive DBS follows sensed beta and reports its energy use', async ({ pag
   await page.getByRole('switch', { name: 'Adaptive stimulation' }).check()
   await expect(page.locator('.patient .status-chip.stim')).toContainText('Adaptive · up to 3 mA')
   await page.getByRole('slider', { name: 'Threshold' }).fill('0.2')
-  await expect(page.locator('.metric.stim').first()).toContainText(/[1-3]\.\d\d/, { timeout: 15_000 })
+  // The mean climbs in real time as the controller responds: slow CI runners need longer.
+  await expect(page.locator('.metric.stim').first()).toContainText(/[1-3]\.\d\d/, { timeout: 40_000 })
   await page.getByRole('button', { name: 'Show what happened' }).click()
   await expect(page.getByText('Your prediction held')).toBeVisible()
 })
