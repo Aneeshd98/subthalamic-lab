@@ -150,3 +150,21 @@ test('population: recruitment order, eCAP latencies and organ markers', () => {
   const none = ecap(nerve, recruit(nerve, responses, 50), 50, FAST_MS, { noise: 0 })
   assert.ok(peakAt(none, 0.3, 4).best < 5, 'nothing below threshold but the artifact tail')
 })
+
+test('3D spikes: blocked ones stop at the anode on their side, the rest leave the segment', async () => {
+  const { planSpikes, sceneX, displaySpeed } = await import('../vagus/three/NerveScene')
+  const { CONTACT_Z } = await import('../vagus/sim/electrode')
+  const nerve = makeNerve(5)
+  const i = nerve.fibers.findIndex((f) => f.type === 'A')
+  const fibers = nerve.fibers.map(() => ({ up: false, down: false }))
+  fibers[i] = { up: true, down: false }
+  const rec = { fibers } as unknown as Parameters<typeof planSpikes>[1]
+  const spikes = planSpikes(nerve, rec, 'bipolar-cathode-brain')
+  assert.equal(spikes.length, 2)
+  const up = spikes.find((s) => s.dir === -1)!
+  const down = spikes.find((s) => s.dir === 1)!
+  assert.equal(up.x0, sceneX(CONTACT_Z.brain), 'starts at the cathode')
+  assert.ok(!up.blocked && up.x1 < -10, 'toward the brain it gets out')
+  assert.ok(down.blocked && down.x1 === sceneX(CONTACT_Z.organs), 'toward the organs it stops at the anode')
+  assert.ok(displaySpeed(60) / displaySpeed(0.7) > 4, 'A still visibly faster than C')
+})

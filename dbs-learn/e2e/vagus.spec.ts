@@ -54,6 +54,32 @@ test('a tripolar cuff with slow-fall pulses blocks A while B still reaches the h
   expect(Number(await page.getByRole('meter', { name: 'Heart rate' }).getAttribute('aria-valuenow'))).toBeGreaterThan(1)
 })
 
+test('the 3D nerve loads, replays a pulse, and switches to the cross-section', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await ready(page)
+  await expect(page.locator('.nerve-host[data-ready]')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.nerve-host canvas')).toBeVisible()
+  // The canvas has been drawn on: not every pixel is transparent.
+  const drawn = await page.locator('.nerve-host canvas').evaluate((c: HTMLCanvasElement) => {
+    const copy = document.createElement('canvas')
+    copy.width = c.width
+    copy.height = c.height
+    const g = copy.getContext('2d')!
+    g.drawImage(c, 0, 0)
+    const d = g.getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 3; i < d.length; i += 4 * 50) if (d[i] > 0) n++
+    return n
+  })
+  expect(drawn).toBeGreaterThan(50)
+  await page.getByRole('button', { name: 'Replay pulse' }).click()
+  await page.getByRole('group', { name: 'Nerve view' }).getByRole('button', { name: 'Cross-section' }).click()
+  await expect(page.getByRole('img', { name: /Cross-section with/ })).toBeVisible()
+  await expect(page.locator('.nerve-host')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('settings are kept between visits', async ({ page }) => {
   await ready(page)
   await page.getByLabel('Cuff wiring').selectOption('bipolar-cathode-brain')

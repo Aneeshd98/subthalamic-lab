@@ -9,7 +9,8 @@ import { recruit } from '../sim/population'
 import { charge as chargeOf, settled, type Shape } from '../sim/waveform'
 import { useResponses } from '../app/engine'
 import { DECAYS, fmtMa, loadSettings, MAX_AMP, MIN_AMP, PRE_AMPS, PRE_WIDTHS, saveSettings, SWEEPS, waveformOf, WIDTHS, type Settings } from '../app/settings'
-import { NerveSection, TYPE_COLOR } from './NerveSection'
+import { TYPE_COLOR } from './NerveSection'
+import { NervePanel } from './NervePanel'
 import { RecruitChart } from './RecruitChart'
 
 const SHAPES: { id: Shape; label: string }[] = [
@@ -196,26 +197,27 @@ export function FreeLab() {
           )}
         </div>
       </section>
-<section className="card section-card" aria-labelledby="sec-h">
+<section className="card markers-card" aria-labelledby="mk-h">
         <div className="card-head">
           <div className="card-title">
-            <span className="icon-tile">
-              <Activity size={17} />
+            <span className="icon-tile stim">
+              <HeartPulse size={17} />
             </span>
-            <h2 id="sec-h">Inside the cuff</h2>
+            <h2 id="mk-h">Organ readouts</h2>
           </div>
         </div>
-        <div className="card-body">
-          <NerveSection nerve={nerve} rec={rec} stale={stale} />
-          <p className="note">
-            {nerve.fascicles.length} fascicles, {(nerve.radius * 20).toFixed(1)} mm across. Each dot stands for many fibers of its type:{' '}
-            <b style={{ color: TYPE_COLOR.A }}>A</b> (laryngeal motor and sensory), <b style={{ color: TYPE_COLOR.B }}>B</b> (cardiac) and <b style={{ color: TYPE_COLOR.C }}>C</b> (sensory, about 80% of the nerve).
-          </p>
+        <div className="card-body gauges">
+          <Gauge icon={<Activity size={16} />} label="Laryngeal EMG" value={m ? m.emgUv : 0} max={FULL.emgUv * 1.3} text={m ? `${m.emgUv.toFixed(0)} µV` : '—'} color={TYPE_COLOR.A} why="A motor fibers reaching the larynx" />
+          <Gauge icon={<HeartPulse size={16} />} label="Heart rate" value={m ? -m.hrPct : 0} max={FULL.hrDropPct * 1.3} text={m ? `${m.hrPct > -0.05 ? '0' : m.hrPct.toFixed(1)} %` : '—'} color={TYPE_COLOR.B} why="B fibers reaching the heart" />
+          <Gauge icon={<Wind size={16} />} label="Breathing interval" value={m ? m.breathPct : 0} max={FULL.breathPct * 1.3} text={m ? `+${m.breathPct.toFixed(0)} %` : '—'} color={TYPE_COLOR.C} why="C afferents reaching the brainstem" />
+          <p className="note">Read-outs follow animal studies that use them to tell which fibers a setting engages (Chang 2020). Their sizes are illustrative, and each subject has its own gains.</p>
         </div>
       </section>
 
+
       </div>
       <div className="vcol">
+<NervePanel nerve={nerve} rec={rec} config={s.config} stale={stale} />
 <section className="card ecap-card" aria-labelledby="ecap-h">
         <div className="card-head">
           <div className="card-title">
@@ -270,22 +272,7 @@ export function FreeLab() {
           <p className="note">The dashed line is the current amplitude. A curve that falls again is block: spikes start under the cuff but are stopped before they leave it.</p>
         </div>
       </section>
-<section className="card markers-card" aria-labelledby="mk-h">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-tile stim">
-              <HeartPulse size={17} />
-            </span>
-            <h2 id="mk-h">Organ readouts</h2>
-          </div>
-        </div>
-        <div className="card-body gauges">
-          <Gauge icon={<Activity size={16} />} label="Laryngeal EMG" value={m ? m.emgUv : 0} max={FULL.emgUv * 1.3} text={m ? `${m.emgUv.toFixed(0)} µV` : '—'} color={TYPE_COLOR.A} why="A motor fibers reaching the larynx" />
-          <Gauge icon={<HeartPulse size={16} />} label="Heart rate" value={m ? -m.hrPct : 0} max={FULL.hrDropPct * 1.3} text={m ? `${m.hrPct > -0.05 ? '0' : m.hrPct.toFixed(1)} %` : '—'} color={TYPE_COLOR.B} why="B fibers reaching the heart" />
-          <Gauge icon={<Wind size={16} />} label="Breathing interval" value={m ? m.breathPct : 0} max={FULL.breathPct * 1.3} text={m ? `+${m.breathPct.toFixed(0)} %` : '—'} color={TYPE_COLOR.C} why="C afferents reaching the brainstem" />
-          <p className="note">Read-outs follow animal studies that use them to tell which fibers a setting engages (Chang 2020). Their sizes are illustrative, and each subject has its own gains.</p>
-        </div>
-      </section>
+
       </div>
     </div>
   )

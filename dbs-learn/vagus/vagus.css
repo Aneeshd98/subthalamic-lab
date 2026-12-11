@@ -178,3 +178,57 @@
     display: none;
   }
 }
+.nerve3d {
+  position: relative;
+}
+.nerve-host {
+  height: 340px;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 45%, var(--surface-2), var(--surface));
+  border: 1px solid var(--line-2);
+  overflow: hidden;
+  touch-action: none;
+  transition: opacity 0.2s;
+}
+.nerve-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.end-label {
+  position: absolute;
+  top: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.end-label.left {
+  left: 12px;
+}
+.end-label.right {
+  right: 12px;
+}
+.nerve-tools {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.nerve-tools .icon-btn {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+@media (max-width: 720px) {
+  .nerve-host {
+    height: 280px;
+  }
+}
