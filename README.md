@@ -2,7 +2,7 @@
 
 An interactive course on **deep brain stimulation (DBS) sensing** that runs in your browser.
 
-**[Start the course →](https://aneeshd98.github.io/subthalamic-lab/)**
+**[Start the course →](https://fieldandfiber.aneeshdeshpande.dev/)**
 
 You work with live, simulated local field potentials (LFPs) from two DBS leads, next to a 3D brain where the target nucleus glows with the patient's activity. Along the way you find the beta contacts, watch levodopa and movement change beta, deal with stimulation artifacts, run a monopolar review, close the loop with adaptive DBS, plan a focused-ultrasound lesion and tune a seizure detector for responsive stimulation in epilepsy. One lesson uses a real subthalamic recording, OFF and ON levodopa.
 
