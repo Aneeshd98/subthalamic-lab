@@ -33,9 +33,10 @@ Requires Node.js 22 or newer.
 npm install
 npm run dev           # http://127.0.0.1:5173
 npm run lint          # ESLint, including the React hooks rules
-npm test              # model, DSP, grading, recording and review-pack tests
+npm test              # model, DSP, grading, recording, review-pack and vagus engine tests
 npm run build         # type-check and production build into dist/
-npm run build:site    # after build: the Field & Fiber landing page, with the course at site/subthalamic/
+npm run dev:vagus     # Vagus Lab on its own dev server
+npm run build:site    # after build: Vagus Lab, then the Field & Fiber landing page, with the labs at site/subthalamic/ and site/vagus/
 npm run test:browser  # Playwright: learner flows and layout checks at 320-1280 px
 npm run test:visual   # optional pixel snapshots, see below
 npm run review-pack   # regenerate docs/clinical-review.md after changing the course

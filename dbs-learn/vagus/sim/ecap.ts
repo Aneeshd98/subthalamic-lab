@@ -9,6 +9,7 @@ import { velocity } from './fibers'
 import type { Nerve } from './nerve'
 import type { Recruitment } from './population'
 import { rng } from './nerve'
+import { currentAt, type Waveform } from './waveform'
 
 /** Distance from the stimulating cuff to the recording cuff, cm. */
 export const RECORD_DISTANCE = 3
@@ -18,6 +19,8 @@ export const RECORD_DISTANCE = 3
  */
 export const FULL_UV = { A: 300, B: 60, C: 15 } as const
 export const NOISE_UV = 1.5
+/** Artifact size per µA of stimulus current, µV. */
+export const ARTIFACT_UV_PER_UA = 0.006
 /** Display windows, ms: the fast window holds A and B; the slow one holds C. */
 export const FAST_MS = [0, 6] as const
 export const SLOW_MS = [15, 80] as const
@@ -39,7 +42,17 @@ export function ecap(
   rec: Recruitment,
   amplitude: number,
   window: readonly [number, number],
-  opts: { samples?: number; noise?: number; seed?: number; pulseWidth?: number } = {},
+  opts: {
+    samples?: number
+    /** Noise of one sweep, µV, and how many sweeps are averaged (noise falls as 1/√sweeps). */
+    noise?: number
+    sweeps?: number
+    seed?: number
+    /** When the main pulse starts (after any prepulse), ms. */
+    pulseStart?: number
+    /** The stimulus, for its artifact: the recording follows the stimulus current, then settles. */
+    waveform?: Waveform
+  } = {},
 ): Trace {
   const samples = opts.samples ?? 600
   const [t0, t1] = window
@@ -51,7 +64,7 @@ export function ecap(
   for (const f of nerve.fibers) weightTotal[f.type] += f.share * f.diameter
   nerve.fibers.forEach((f, i) => {
     if (!rec.fibers[i].down) return
-    const at = latency(f.kind, f.diameter)
+    const at = (opts.pulseStart ?? 0) + latency(f.kind, f.diameter)
     // Each sampled fiber stands for many of similar size, so its wave is spread in time, and more
     // so the further it has travelled (temporal dispersion).
     const sigma = (f.kind === 'myelinated' ? 0.06 : 0.5) + 0.08 * at
@@ -59,14 +72,20 @@ export function ecap(
     const a = (FULL_UV[f.type] * f.share * f.diameter) / weightTotal[f.type] / 2
     for (let s = 0; s < samples; s++) uv[s] += a * biphasic((t[s] - at) / sigma)
   })
-  // Stimulus artifact: a fast decay after the pulse, in proportion to the current.
-  const pw = opts.pulseWidth ?? 0.1
+  // Stimulus artifact: the recording follows the stimulus current (shrunk by the distance and the
+  // recording's differential pair), then settles with a short tail.
+  const w = opts.waveform ?? { shape: 'rect', width: 0.1 }
+  let tail = 0
+  let last = 0
   for (let s = 0; s < samples; s++) {
-    const dt = t[s] - pw
-    if (t[s] >= 0 && t[s] < pw) uv[s] += amplitude * 0.02
-    else if (dt >= 0) uv[s] += amplitude * 0.02 * Math.exp(-dt / 0.05)
+    const i = -currentAt(w, t[s], amplitude)
+    if (Math.abs(i) > 0) {
+      tail = i
+      last = t[s]
+      uv[s] += ARTIFACT_UV_PER_UA * i
+    } else if (last > 0 || t[s] > 0) uv[s] += ARTIFACT_UV_PER_UA * tail * Math.exp(-(t[s] - last) / 0.05)
   }
-  const noise = opts.noise ?? NOISE_UV
+  const noise = (opts.noise ?? NOISE_UV) / Math.sqrt(Math.max(1, opts.sweeps ?? 1))
   if (noise > 0) {
     const r = rng(opts.seed ?? nerve.seed + 1)
     for (let s = 0; s < samples; s++) {

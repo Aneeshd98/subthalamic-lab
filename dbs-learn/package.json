@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "build:site": "vite build --config vite.home.config.ts && node scripts/assemble-site.mjs",
+    "build:vagus": "vite build --config vite.vagus.config.ts",
+    "dev:vagus": "vite --config vite.vagus.config.ts --host 127.0.0.1",
+    "build:site": "vite build --config vite.vagus.config.ts && vite build --config vite.home.config.ts && node scripts/assemble-site.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:browser": "playwright test --project=default",

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-vagus/
 test-results/
 playwright-report/
 .visual-baselines/

@@ -70,21 +70,40 @@ export function respond(kind: FiberKind, diameter: number, x: number, cuffRadius
   return { up: edges('up'), down: edges('down') }
 }
 
-export function buildTable(nerve: Nerve, config: Config, w: Waveform, onProgress?: (done: number, total: number) => void): Table {
+/** One grid point to simulate: fiber kind, diameter and distance from the nerve's centre (cm). */
+export interface Job {
+  kind: FiberKind
+  diameter: number
+  x: number
+}
+
+/** The grid points of a table, in the order `assembleTable` expects their responses. */
+export function gridJobs(nerve: Nerve): Job[] {
+  const jobs: Job[] = []
+  for (const kind of ['myelinated', 'unmyelinated'] as const) for (const D of GRID_D[kind]) for (const rr of GRID_R) jobs.push({ kind, diameter: D, x: rr * nerve.radius })
+  return jobs
+}
+
+export function assembleTable(nerve: Nerve, config: Config, w: Waveform, responses: Response[]): Table {
   const points = { myelinated: [] as Response[][], unmyelinated: [] as Response[][] }
-  const total = (GRID_D.myelinated.length + GRID_D.unmyelinated.length) * GRID_R.length
-  let done = 0
-  for (const kind of ['myelinated', 'unmyelinated'] as const) {
-    for (const D of GRID_D[kind]) {
-      const row: Response[] = []
-      for (const rr of GRID_R) {
-        row.push(respond(kind, D, rr * nerve.radius, nerve.cuffRadius, config, w))
-        onProgress?.(++done, total)
-      }
-      points[kind].push(row)
+  let i = 0
+  for (const kind of ['myelinated', 'unmyelinated'] as const)
+    for (let d = 0; d < GRID_D[kind].length; d++) {
+      points[kind].push(responses.slice(i, i + GRID_R.length))
+      i += GRID_R.length
     }
-  }
   return { key: tableKey(nerve, config, w), radius: nerve.radius, points }
+}
+
+/** Builds a table in one thread (tests, and the worker pool's fallback). */
+export function buildTable(nerve: Nerve, config: Config, w: Waveform, onProgress?: (done: number, total: number) => void): Table {
+  const jobs = gridJobs(nerve)
+  const out = jobs.map((j, i) => {
+    const r = respond(j.kind, j.diameter, j.x, nerve.cuffRadius, config, w)
+    onProgress?.(i + 1, jobs.length)
+    return r
+  })
+  return assembleTable(nerve, config, w, out)
 }
 
 const bracket = (xs: number[], v: number) => {

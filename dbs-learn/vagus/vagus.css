@@ -1,0 +1,180 @@
+/* Vagus Lab: layout and pieces on top of the shared course styles. */
+.vagus-mark {
+  background: linear-gradient(145deg, #0c3d3d, #0b9e9e);
+}
+.preview-tag {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.vlab {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.vcol {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.card-head {
+  flex-wrap: wrap;
+}
+.subject {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.stim-body {
+  display: grid;
+  gap: 14px;
+}
+.amp label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--muted);
+}
+.amp label b {
+  color: var(--stim);
+  font-size: 20px;
+  font-weight: 600;
+}
+.amp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.amp-row input[type='range'] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.amp .note {
+  display: block;
+  margin-top: 4px;
+}
+.ctl {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ctl .seg {
+  flex-wrap: wrap;
+  justify-self: start;
+}
+.ctl select {
+  justify-self: stretch;
+}
+.ctl .note {
+  margin: 0;
+}
+.pulse-sketch {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+}
+.sketch-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  fill: var(--muted);
+}
+.building {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.nerve-section {
+  margin: 0;
+}
+.nerve-section > svg {
+  width: 100%;
+  max-width: 340px;
+  display: block;
+  margin: 0 auto;
+  transition: opacity 0.2s;
+}
+.section-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.section-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ecap-body {
+  display: grid;
+  gap: 10px;
+}
+.gauges {
+  display: grid;
+  gap: 14px;
+}
+.gauge {
+  display: grid;
+  gap: 5px;
+}
+.gauge-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.gauge-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.gauge small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.gauges .note {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .vlab {
+    display: flex;
+    flex-direction: column;
+  }
+  .vcol {
+    display: contents;
+  }
+  .stim-card {
+    order: 1;
+  }
+  .ecap-card {
+    order: 2;
+  }
+  .markers-card {
+    order: 3;
+  }
+  .section-card {
+    order: 4;
+  }
+  .recruit-card {
+    order: 5;
+  }
+}
+@media (max-width: 720px) {
+  .preview-tag {
+    display: none;
+  }
+}

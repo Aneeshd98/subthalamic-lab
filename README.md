@@ -5,7 +5,7 @@ Interactive neuromodulation labs that run in your browser: **[fieldandfiber.anee
 | Lab | Status |
 |---|---|
 | **[Subthalamic Lab](https://fieldandfiber.aneeshdeshpande.dev/subthalamic/)**: deep brain stimulation sensing | Live |
-| **Vagus Lab**: fiber-selective nerve stimulation | In development |
+| **[Vagus Lab](https://fieldandfiber.aneeshdeshpande.dev/vagus/)**: fiber-selective nerve stimulation | Preview: free lab open, lessons in development |
 
 ## Subthalamic Lab
 

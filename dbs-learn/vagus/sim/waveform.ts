@@ -48,3 +48,17 @@ export function currentAt(w: Waveform, t: number, amplitude: number): number {
   if (t < pw) return -(w.preAmp ?? 0)
   return t < pw + w.width ? -amplitude : 0
 }
+
+/** Charge of the cathodic phase, nC (µA × ms), for a main-pulse amplitude in µA; a prepulse counts by its size. */
+export function charge(w: Waveform, amplitude: number): number {
+  const dt = 0.001
+  let q = 0
+  for (let t = 0; t < duration(w); t += dt) q += Math.abs(currentAt(w, t + dt / 2, amplitude)) * dt
+  return q
+}
+
+/** When the stimulus has all but ended (current below 2% of the amplitude), ms. */
+export function settled(w: Waveform): number {
+  if (w.shape === 'quasiTrap') return w.width + (w.decay ?? 0.3) * Math.log(50)
+  return duration(w)
+}
