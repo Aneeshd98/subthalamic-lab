@@ -119,7 +119,7 @@ export const modules: CourseModule[] = [
           'Which fibers produce VNS’s therapeutic effect is not settled. In rats, Woodbury and Woodbury (1990) linked anticonvulsant effect to C-fiber activation, but Krahl and colleagues (2001) found seizure suppression survived destruction of C fibers. The common side effects are better understood: hoarseness, voice change and cough come from the laryngeal fibers, and are more likely at higher stimulation.',
         ],
         steps: [
-          'Switch the Recruitment card between “Reaching organs” and “Reaching brain”. For a monopolar cuff the curves match: spikes leave both ways.',
+          'Switch the Recruitment card between “Reaching organs” and “Reaching brain”. For a monopolar cuff the two curves match until very high currents: spikes leave both ways.',
           'Raise the current and watch which organ readout changes first, and which last.',
           'Then try the practical below. It hides the fiber counts and the nerve: you have only the recording.',
         ],
@@ -196,12 +196,12 @@ export const modules: CourseModule[] = [
         title: 'Distance from the contact',
         intro: 'Where a fiber lies matters as much as how large it is. The practical asks you to measure a strength–duration pair on an unknown subject.',
         explain: [
-          'The voltage a contact sets up falls with distance. A fiber near the edge of the nerve, close to the contact, fires at a much lower current than an identical fiber near the centre. That is why the first fibers to fire are large fibers in fascicles near the cuff.',
+          'The voltage a contact sets up falls with distance. A fiber near the edge of the nerve, close to the contact, fires at a much lower current than an identical fiber near the centre. Size and position combine: the first fibers to fire are large ones, and among fibers of similar size, those nearest the cuff go first.',
           'Because fascicle layout varies between people, so do thresholds: two subjects with the same fiber make-up can differ severalfold in the current needed for the same effect.',
           'Far above threshold, a monopolar cuff can stop the very fibers closest to it. The strong depolarisation under the contact is flanked by regions of hyperpolarisation (virtual anodes) on either side, which can block a spike before it leaves. You will meet this again in module 5.',
         ],
         steps: [
-          'In the nerve view, compare which dots fill in first as you raise the current: near the cuff or deep.',
+          'In the cross-section, raise the current slowly and watch where the first A dots fill in. A large fiber deep in the nerve can still beat a smaller one near the edge.',
           'Press New subject and repeat. The first fibers to fire move with the fascicles.',
           'Then do the practical: the fibers are hidden, and you find two EMG thresholds from the readout alone.',
         ],
@@ -307,7 +307,7 @@ export const modules: CourseModule[] = [
         ],
         steps: [
           'The lab starts with a square 0.25 ms pulse. Find the EMG threshold.',
-          'Choose Prepulse with +300 µA for 0.5 ms. Find the EMG threshold again: it rises by about a sixth.',
+          'Choose Prepulse with +300 µA for 0.5 ms. Find the EMG threshold again: it rises by more than a tenth.',
           'Compare the C curve: C fibers barely move.',
         ],
         lab: { seed: 1, amplitude: 400, width: 0.25, shape: 'rect', preAmp: 300, preWidth: 0.5 },
@@ -335,7 +335,7 @@ export const modules: CourseModule[] = [
           'In the pig vagus, prepulses were sensitive to small changes in amplitude, and none of the methods tested silenced large fibers completely. Of the three, prepulses kept the charge per phase within safe limits (Vuckovic 2008).',
         ],
         steps: [
-          'Try +400 µA for 1 ms. Watch the EMG at the lowest current: if it is already there, the prepulse fires fibers itself.',
+          'Try +400 µA for 1 ms. The EMG threshold collapses: the prepulse is at or near threshold by itself, so a tiny main pulse, or none, fires the fibers.',
           'Try −300 µA. Compare the EMG threshold with the square pulse alone.',
           'Then the practical: raise the EMG threshold by at least 12% without firing fibers with the prepulse. The step between helping and firing is narrow.',
         ],

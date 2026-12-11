@@ -282,3 +282,10 @@
   padding-top: 0;
   border-top: 0;
 }
+.fascicle-label {
+  font: 600 0.016px var(--mono);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--surface-2);
+  stroke-width: 0.004px;
+}

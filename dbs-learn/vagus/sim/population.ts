@@ -113,10 +113,24 @@ const bracket = (xs: number[], v: number) => {
 }
 
 /** Blends interval lists in log-amplitude when they have the same shape; otherwise takes the nearer one. */
+/**
+ * Interpolates a fiber's firing intervals between two grid points. When both have the same
+ * structure, every edge is blended. When they differ (one has a block or a second window the other
+ * lacks), the nearer point's structure is kept but its firing threshold, and its first block edge
+ * where both have one, are still blended, so thresholds vary smoothly and both directions agree.
+ */
 function blend(a: Interval[], b: Interval[], f: number): Interval[] {
-  if (a.length !== b.length || a.some((iv, i) => (iv[1] === Infinity) !== (b[i][1] === Infinity))) return f < 0.5 ? a : b
-  const mix = (p: number, q: number) => (p === Infinity ? Infinity : Math.exp((1 - f) * Math.log(p) + f * Math.log(q)))
-  return a.map((iv, i) => [mix(iv[0], b[i][0]), mix(iv[1], b[i][1])])
+  if (!a.length || !b.length) return f < 0.5 ? a : b
+  const mix = (p: number, q: number) => (p === Infinity || q === Infinity ? Infinity : Math.exp((1 - f) * Math.log(p) + f * Math.log(q)))
+  if (a.length === b.length && a.every((iv, i) => (iv[1] === Infinity) === (b[i][1] === Infinity))) return a.map((iv, i) => [mix(iv[0], b[i][0]), mix(iv[1], b[i][1])])
+  const out: Interval[] = (f < 0.5 ? a : b).map(([p, q]) => [p, q])
+  out[0][0] = mix(a[0][0], b[0][0])
+  if (a[0][1] !== Infinity && b[0][1] !== Infinity && out[0][1] !== Infinity) {
+    const end = mix(a[0][1], b[0][1])
+    if (out.length < 2 || end < out[1][0]) out[0][1] = end
+  }
+  if (out[0][1] <= out[0][0]) out[0][1] = out[0][0] * 1.0001
+  return out
 }
 const blendResp = (a: Response, b: Response, f: number): Response => ({ up: blend(a.up, b.up, f), down: blend(a.down, b.down, f) })
 

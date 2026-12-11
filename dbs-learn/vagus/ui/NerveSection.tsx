@@ -19,6 +19,13 @@ export function NerveSection({ nerve, rec, stale }: { nerve: Nerve; rec: Recruit
         {nerve.fascicles.map((f, i) => (
           <circle key={i} cx={f.x} cy={f.y} r={f.radius} fill="var(--surface)" stroke="var(--muted)" strokeOpacity={0.6} strokeWidth={0.0025} />
         ))}
+        {nerve.fascicles.map((f, i) =>
+          f.kind === 'mixed' ? null : (
+            <text key={'l' + i} x={f.x} y={f.y - f.radius - 0.005} textAnchor="middle" className="fascicle-label">
+              {f.kind === 'laryngeal' ? 'larynx' : 'heart'}
+            </text>
+          ),
+        )}
         {nerve.fibers.map((f, i) => {
           const o = rec?.fibers[i]
           const r = DOT[f.type]
@@ -32,6 +39,14 @@ export function NerveSection({ nerve, rec, stale }: { nerve: Nerve; rec: Recruit
         })}
       </svg>
       <figcaption className="section-key">
+        {(['A', 'B', 'C'] as const).map((t) => (
+          <span key={t}>
+            <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
+              <circle r="5" fill={TYPE_COLOR[t]} />
+            </svg>
+            {t === 'A' ? 'A fibers' : t === 'B' ? 'B fibers' : 'C fibers'}
+          </span>
+        ))}
         <span>
           <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true">
             <circle r="5" fill="var(--ink-2)" />

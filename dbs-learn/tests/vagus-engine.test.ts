@@ -172,3 +172,15 @@ test('3D spikes: blocked ones stop at the anode on their side, the rest leave th
   assert.ok(down.blocked && down.x1 === sceneX(CONTACT_Z.organs), 'toward the organs it stops at the anode')
   assert.ok(displaySpeed(60) / displaySpeed(0.7) > 4, 'A still visibly faster than C')
 })
+
+test('a monopolar cuff sends each fiber both ways at ordinary currents (interpolation keeps directions in step)', () => {
+  const nerve = makeNerve(1)
+  for (const width of [0.25, 0.5]) {
+    const t = buildTable(nerve, 'monopolar', { shape: 'rect', width })
+    const r = nerve.fibers.map((f) => fiberResponse(t, f))
+    for (const a of [300, 600, 1000, 2000]) {
+      const oneWay = recruit(nerve, r, a).fibers.filter((f) => f.up !== f.down).length
+      assert.equal(oneWay, 0, `${width} ms, ${a} µA: ${oneWay} one-way fibers`)
+    }
+  }
+})

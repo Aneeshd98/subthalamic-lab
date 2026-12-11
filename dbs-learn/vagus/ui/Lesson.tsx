@@ -189,7 +189,7 @@ export function LessonView({ lesson, doneIds, passed, onComplete, onPass }: { le
             {(['Guide', 'Checkpoint'] as const).map((p) => {
               const Icon = p === 'Guide' ? BookOpen : GraduationCap
               return (
-                <button key={p} role="tab" aria-selected={pane === p} onClick={() => setPane(p)}>
+                <button key={p} role="tab" id={"tab-" + p} aria-controls="lesson-pane" aria-selected={pane === p} onClick={() => setPane(p)}>
                   <Icon size={16} />
                   {p}
                 </button>
@@ -197,7 +197,7 @@ export function LessonView({ lesson, doneIds, passed, onComplete, onPass }: { le
             })}
           </div>
           {pane === 'Guide' ? (
-            <div className="pane">
+            <div className="pane" role="tabpanel" id="lesson-pane" aria-labelledby={"tab-" + pane}>
               <div className="concept">
                 <h4>Why it happens</h4>
                 {lesson.explain.map((p) => (
@@ -229,7 +229,7 @@ export function LessonView({ lesson, doneIds, passed, onComplete, onPass }: { le
               </details>
             </div>
           ) : (
-            <div className="pane">
+            <div className="pane" role="tabpanel" id="lesson-pane" aria-labelledby={"tab-" + pane}>
               <div className="eyebrow">Knowledge check</div>
               <h3 className="question">{lesson.task}</h3>
               <div className="answers">
