@@ -21,7 +21,7 @@ test('carried progress survives the trip and still validates', () => {
   assert.equal(v.progress.seed, 12)
 })
 
-// legacy-redirect/404.html encodes in the browser with btoa and the same character swaps.
+// The old address's page encoded in the browser with btoa and the same character swaps.
 test('the old page’s encoding is read the same way', () => {
   const b64 = btoa(JSON.stringify(file)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   const c = parseCarry(`#carry=${b64}&to=${encodeURIComponent('#/practical/sensing')}`)

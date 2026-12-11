@@ -2,12 +2,12 @@
  * Carries a learner's progress to a new address.
  *
  * Browsers keep local storage per site, so when the course moves to a new address, progress
- * saved at the old one stays behind. The page that now answers at the old address reads that
- * progress and opens the course with it in the URL fragment, which browsers never send to a
+ * saved at the old one stays behind. The page that answered at the old address read that
+ * progress and opened the course with it in the URL fragment, which browsers never send to a
  * server: `#carry=<base64url JSON progress file>&to=<route>`. The course imports it once, only
  * into a browser that has no progress here yet, and then puts the route back in the address bar.
  *
- * legacy-redirect/404.html builds the same fragment; keep the two in step.
+ * Links made that way before the old address became a copy of the site still work.
  */
 import { applyProgress, validate, type ProgressFile } from './progress'
 

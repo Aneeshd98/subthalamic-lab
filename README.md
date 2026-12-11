@@ -2,6 +2,8 @@
 
 Interactive neuromodulation labs that run in your browser: **[fieldandfiber.aneeshdeshpande.dev](https://fieldandfiber.aneeshdeshpande.dev/)**
 
+The same site is also at [aneeshd98.github.io/subthalamic-lab](https://aneeshd98.github.io/subthalamic-lab/), for networks that open the main address only in an isolated browser that forgets progress. The `aneeshd98.github.io` repository rebuilds that copy from `main` every hour. Progress is saved separately at each address.
+
 | Lab | Status |
 |---|---|
 | **[Subthalamic Lab](https://fieldandfiber.aneeshdeshpande.dev/subthalamic/)**: deep brain stimulation sensing | Live |
@@ -27,7 +29,6 @@ You work with live, simulated local field potentials (LFPs) from two DBS leads, 
 | Folder | What it is |
 |---|---|
 | [`dbs-learn/`](dbs-learn/) | Subthalamic Lab: a React + Three.js app with a Web Worker simulator. Its [README](dbs-learn/README.md) has the full syllabus, how it works, data sources and known simplifications. `dbs-learn/home/` is the Field & Fiber landing page. |
-| [`legacy-redirect/`](legacy-redirect/) | The page that forwards the course's old `aneeshd98.github.io` addresses, with learners' progress. |
 | [`leetcode/`](leetcode/), [`linkedlist/`](linkedlist/) | Older C practice code, kept here from when this repo was called `coding-practice`. |
 
 ## Run it locally
