@@ -29,7 +29,6 @@ You work with live, simulated local field potentials (LFPs) from two DBS leads, 
 | Folder | What it is |
 |---|---|
 | [`dbs-learn/`](dbs-learn/) | Subthalamic Lab: a React + Three.js app with a Web Worker simulator. Its [README](dbs-learn/README.md) has the full syllabus, how it works, data sources and known simplifications. `dbs-learn/home/` is the Field & Fiber landing page. |
-| [`leetcode/`](leetcode/), [`linkedlist/`](linkedlist/) | Older C practice code, kept here from when this repo was called `coding-practice`. |
 
 ## Run it locally
 
